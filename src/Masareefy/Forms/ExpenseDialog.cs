@@ -39,7 +39,7 @@ namespace Masareefy.Forms
             AddField("المبلغ (EGP)", _txtAmount, ref y, 28);
 
             _cmbCategory = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
-            foreach (var c in SampleData.Categories) _cmbCategory.Items.Add(c.Name);
+            foreach (var c in DatabaseService.GetCategories()) _cmbCategory.Items.Add(c.Name);
             AddField("التصنيف", _cmbCategory, ref y, 28);
 
             _dtp = new DateTimePicker { Format = DateTimePickerFormat.Custom, CustomFormat = "dd/MM/yyyy", Value = DateTime.Today };

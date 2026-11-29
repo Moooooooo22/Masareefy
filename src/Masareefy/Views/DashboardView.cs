@@ -1,5 +1,6 @@
 using System;
 using System.Drawing;
+using System.Linq;
 using System.Windows.Forms;
 using Masareefy.Controls;
 using Masareefy.Helpers;
@@ -33,7 +34,11 @@ namespace Masareefy.Views
             var row = FixedGrid(4, 1, 272, 160);
             row.Dock = DockStyle.Fill;
 
-            var monthlyTotal = Theme.Lbl("EGP 2,450", 17, true, Theme.Ink, Align.End).H(34);
+            decimal total = DatabaseService.GetTotalExpenses(new DateTime(2026, 1, 1), new DateTime(2026, 12, 31));
+            decimal budget = DatabaseService.GetTotalBudget();
+            var categoryData = DatabaseService.GetCategorySpending();
+            var topCategory = categoryData.OrderByDescending(x => x.Amount).FirstOrDefault();
+            var monthlyTotal = Theme.Lbl("EGP " + total.ToString("N0"), 17, true, Theme.Ink, Align.End).H(34);
             monthlyTotal.RightToLeft = RightToLeft.No;
             row.Controls.Add(Card(Icon("wallet", Theme.Primary, Theme.Soft),
                 Theme.Lbl("إجمالي هذا الشهر", 10, false, Theme.Muted).H(24),
@@ -43,15 +48,16 @@ namespace Masareefy.Views
 
             row.Controls.Add(Card(Icon("pie", Theme.Success, Theme.Soft),
                 Theme.Lbl("أكبر تصنيف", 10, false, Theme.Muted).H(26),
-                Theme.Lbl("الطعام", 14, true).H(30),
-                Theme.Lbl("850 EGP", 13, true).H(26),
-                Theme.Lbl("35% من إجمالي المصاريف", 9, false, Theme.Muted).H(20)), 1, 0);
+                Theme.Lbl(topCategory == null ? "لا يوجد" : topCategory.Name, 14, true).H(30),
+                Theme.Lbl(topCategory == null ? "0 EGP" : topCategory.Amount.ToString("N0") + " EGP", 13, true).H(26),
+                Theme.Lbl("من بيانات قاعدة البيانات", 9, false, Theme.Muted).H(20)), 1, 0);
 
-            var ring = new ProgressRing { Percent = 65 };
+            int budgetPercent = budget <= 0 ? 0 : (int)Math.Round(total / budget * 100);
+            var ring = new ProgressRing { Percent = Math.Min(100, budgetPercent) };
             row.Controls.Add(Card(ring,
                 Theme.Lbl("حالة الميزانية", 10, false, Theme.Muted).H(26),
-                Theme.Lbl("1,950 / 3,000", 11, true).H(32),
-                Theme.Lbl("تم استخدام 65% من الميزانية", 9, false, Theme.Muted).H(30)), 2, 0);
+                Theme.Lbl(total.ToString("N0") + " / " + budget.ToString("N0"), 11, true).H(32),
+                Theme.Lbl("تم استخدام " + budgetPercent + "% من الميزانية", 9, false, Theme.Muted).H(30)), 2, 0);
 
             row.Controls.Add(Card(Icon("bell", Theme.Warning, Color.FromArgb(255, 243, 220)),
                 Theme.Lbl("التنبيهات", 10, false, Theme.Muted).H(26),
@@ -59,7 +65,7 @@ namespace Masareefy.Views
                 Theme.Lbl("تصنيفان قريبان من الحد", 9, false, Theme.Muted).H(30)), 3, 0);
             stats.Controls.Add(row);
 
-            var charts = FinanceChartGrid.Create(false);
+            var charts = FinanceChartGrid.Create(false, 2026, 10);
             header.Dock = DockStyle.Top;
             stats.Dock = DockStyle.Top;
             charts.Dock = DockStyle.Top;

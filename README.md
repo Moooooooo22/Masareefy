@@ -9,14 +9,17 @@
 2. افتح الملف `Masareefy.sln`.
 3. اضغط **F5**.
 4. أنشئ حسابًا باسم مستخدم وكلمة مرور (8 أحرف على الأقل)، واحفظ كود الاستعادة الذي يظهر مرة واحدة.
-5. سجّل الدخول ببيانات الحساب. تُحفظ الحسابات محليًا في SQLite تحت مجلد بيانات المستخدم.
+5. شغّل SQL Server LocalDB instance باسم `MSSQLLocalDB`، ثم سجّل الدخول. قاعدة المصاريف `MasareefyDb` والجداول والبيانات الأولية تتجهز تلقائيًا أول تشغيل.
 
 ## وصلنا لحد فين
 - [x] الـ GUI للـ 6 شاشات بداتا تجريبية (`Helpers/SampleData.cs`)
 - [ ] قاعدة بيانات SQLite للحسابات (Users)
 - [ ] إنشاء الحسابات وتسجيل الدخول بكلمات مرور مملّحة ومشفّرة، واستعادة الحساب بكود الاستعادة
-- [ ] قاعدة البيانات (SQLite): Categories وExpenses
-- [ ] المصاريف والتصنيفات (CRUD) من قاعدة البيانات
+- [x] قاعدة بيانات SQL Server LocalDB: Categories وExpenses
+- [x] المصاريف والتصنيفات (CRUD) من قاعدة البيانات باستخدام Microsoft.Data.SqlClient
+- [x] البحث والفلترة والـDataTable/SqlDataAdapter وparameterized commands
+- [x] التقارير والإحصائيات من قاعدة البيانات باستخدام ExecuteScalar وSqlDataReader
+- [x] Transaction متعددة الخطوات لإضافة المصروف وتحديث MonthlySummaries
 - [ ] التحقق من البيانات + ملف Log للأخطاء
 - [ ] التقارير من قاعدة البيانات
 - [ ] تصدير CSV في الخلفية (async)
@@ -42,8 +45,20 @@ src/Masareefy/
   Controls/   عناصر مرسومة بـ GDI+ (الرسومات، الأزرار، الكروت)
   Helpers/    Theme (الألوان)، SampleData (داتا تجريبية)، Session
   Models/     كلاسات البيانات (Expense, Category)
+database/    سكربت إنشاء قاعدة SQL Server
 docs/         ملفات المشروع (الخطة، الدوكيومنتيشن، تصميم الشاشات)
 ```
+
+## إعداد قاعدة البيانات
+
+المشروع يستخدم `Microsoft.Data.SqlClient` مع `(localdb)\MSSQLLocalDB` وقاعدة `MasareefyDb`.
+قبل التشغيل تأكد أن SQL Server Express LocalDB مثبت، ثم نفّذ في PowerShell:
+
+```powershell
+sqllocaldb start MSSQLLocalDB
+```
+
+بعدها التطبيق ينشئ قاعدة البيانات والجداول تلقائيًا. يوجد أيضًا سكربت يدوي في `database/MasareefyDb.sql`.
 كل شاشة في ملف لوحدها، فاحنا مش هنتعارض كتير على نفس الملف.
 
 ## إزاي نرفع شغلنا على GitHub

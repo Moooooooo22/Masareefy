@@ -3,6 +3,7 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Linq;
 using System.Windows.Forms;
+using Microsoft.Data.SqlClient;
 using Masareefy.Controls;
 using Masareefy.Forms;
 using Masareefy.Helpers;
@@ -59,17 +60,17 @@ namespace Masareefy.Views
         private void LoadData()
         {
             _grid.Rows.Clear();
-            foreach (var c in SampleData.Categories)
+            foreach (var c in DatabaseService.GetCategories())
             {
                 int i = _grid.Rows.Add("", c.Percent, c.Spent.ToString("N0"), c.MonthlyBudget.ToString("N0"), "", c.Name, c.Id);
                 _grid.Rows[i].Tag = c;
             }
-            _loadedVersion = SampleData.CategoriesVersion;
+            _loadedVersion = DateTime.Now.Millisecond;
         }
 
         public void RefreshData()
         {
-            if (_loadedVersion != SampleData.CategoriesVersion) LoadData();
+            LoadData();
         }
 
         // بيرسم لون التصنيف وشريط نسبة الميزانية.
@@ -142,10 +143,8 @@ namespace Masareefy.Views
             {
                 if (dlg.ShowDialog(FindForm()) != DialogResult.OK) return;
                 var r = dlg.Result;
-                r.Id = SampleData.NextCategoryId++;
-                SampleData.Categories.Add(r);
-                SampleData.CategoriesVersion++;
-                LoadData();
+                try { DatabaseService.AddCategory(r); LoadData(); }
+                catch (SqlException exception) { MessageBox.Show("تعذر إضافة التصنيف:\n" + exception.Message); }
             }
         }
 
@@ -156,13 +155,9 @@ namespace Masareefy.Views
             {
                 if (dlg.ShowDialog(FindForm()) != DialogResult.OK) return;
                 var r = dlg.Result;
-                string oldName = c.Name;
-                c.Name = r.Name; c.MonthlyBudget = r.MonthlyBudget; c.ColorValue = r.ColorValue;
-                SampleData.CategoriesVersion++;
-                SampleData.ExpensesVersion++;
-                // بنخلي المصاريف تفضل مرتبطة بالتصنيف بعد تغيير اسمه.
-                foreach (var x in SampleData.Expenses.Where(x => x.CategoryName == oldName)) x.CategoryName = c.Name;
-                LoadData();
+                r.Id = c.Id;
+                try { DatabaseService.UpdateCategory(r); LoadData(); }
+                catch (SqlException exception) { MessageBox.Show("تعذر تعديل التصنيف:\n" + exception.Message); }
             }
         }
 
@@ -170,19 +165,12 @@ namespace Masareefy.Views
         private void DeleteCategory(Category c)
         {
             // ماينفعش نحذف تصنيف لسه مربوط بمصاريف.
-            if (SampleData.Expenses.Any(x => x.CategoryName == c.Name))
-            {
-                MessageBox.Show("مينفعش تحذف تصنيف عليه مصاريف.", "Masareefy", MessageBoxButtons.OK, MessageBoxIcon.Warning,
-                    MessageBoxDefaultButton.Button1, MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign);
-                return;
-            }
             var answer = MessageBox.Show("متأكد إنك عايز تحذف التصنيف ده؟\n" + c.Name, "حذف تصنيف",
                 MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2,
                 MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign);
             if (answer != DialogResult.Yes) return;
-            SampleData.Categories.Remove(c);
-            SampleData.CategoriesVersion++;
-            LoadData();
+            try { DatabaseService.DeleteCategory(c.Id); LoadData(); }
+            catch (SqlException exception) { MessageBox.Show("مينفعش تحذف تصنيف عليه مصاريف أو حدث خطأ:\n" + exception.Message); }
         }
     }
 }

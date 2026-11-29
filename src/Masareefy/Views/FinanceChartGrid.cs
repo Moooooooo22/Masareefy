@@ -10,8 +10,17 @@ namespace Masareefy.Views
 {
     internal static class FinanceChartGrid
     {
-        public static Panel Create(bool scrollable = true)
+        public static Panel Create(bool scrollable = true, int? year = null, int? month = null)
         {
+            DateTime? from = null;
+            DateTime? to = null;
+            if (year.HasValue && month.HasValue)
+            {
+                from = new DateTime(year.Value, month.Value, 1);
+                to = from.Value.AddMonths(1).AddDays(-1);
+            }
+            var categoryData = DatabaseService.GetCategorySpending(from, to);
+            var monthlyData = DatabaseService.GetMonthlySpending(year ?? 2026, 12);
             var charts = new Panel
             {
                 Padding = new Padding(12, 4, 12, 16),
@@ -35,26 +44,27 @@ namespace Masareefy.Views
             grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 360));
 
             var monthlyCard = new RoundedPanel { Dock = DockStyle.Fill, Padding = new Padding(16), Margin = new Padding(8) };
-            var monthlyChart = new BarChart { Labels = SampleData.Last6Labels, Values = SampleData.Last6Values };
+            var monthly = monthlyData.OrderBy(x => x.Label).ToList();
+            var monthlyChart = new BarChart { Labels = monthly.Select(x => x.Label).ToArray(), Values = monthly.Select(x => (double)x.Amount).ToArray() };
             var monthlyTitle = Theme.Lbl("المصاريف آخر 6 أشهر", 12, true, Theme.Ink, Align.Start);
             monthlyTitle.Height = 36;
             Theme.DockStack(monthlyCard, monthlyChart, monthlyTitle);
             grid.Controls.Add(monthlyCard, 0, 0);
 
-            var slices = SampleData.Distribution();
+            var slices = categoryData.Select(x => new ChartSlice(x.Name, (double)x.Amount, x.Color)).ToList();
             var categoryCard = DonutCard("توزيع المصاريف حسب التصنيف", slices);
             grid.Controls.Add(categoryCard, 1, 0);
 
-            var categoryLabels = SampleData.Categories.Select(category => category.Name).ToArray();
-            var categoryValues = SampleData.Categories.Select(category => (double)category.Spent).ToArray();
+            var categoryLabels = categoryData.Select(category => category.Name).ToArray();
+            var categoryValues = categoryData.Select(category => (double)category.Amount).ToArray();
             var spendingCard = new RoundedPanel { Dock = DockStyle.Fill, Padding = new Padding(16), Margin = new Padding(8) };
             var spendingChart = new BarChart { Labels = categoryLabels, Values = categoryValues, BarColor = Theme.Blue };
             var spendingTitle = Theme.Lbl("المصروف حسب التصنيف", 12, true, Theme.Ink, Align.Start).H(36);
             Theme.DockStack(spendingCard, spendingChart, spendingTitle);
             grid.Controls.Add(spendingCard, 0, 1);
 
-            decimal spent = SampleData.Categories.Sum(category => category.Spent);
-            decimal budget = SampleData.Categories.Sum(category => category.MonthlyBudget);
+            decimal spent = categoryData.Sum(category => category.Amount);
+            decimal budget = categoryData.Sum(category => category.Budget);
             decimal withinBudget = Math.Min(spent, budget);
             decimal remainingBudget = Math.Max(0, budget - spent);
             decimal overBudget = Math.Max(0, spent - budget);

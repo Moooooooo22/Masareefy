@@ -4,6 +4,7 @@ using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Linq;
 using System.Windows.Forms;
+using Microsoft.Data.SqlClient;
 using Masareefy.Controls;
 using Masareefy.Forms;
 using Masareefy.Helpers;
@@ -48,7 +49,7 @@ namespace Masareefy.Views
             _cat.DropDownStyle = ComboBoxStyle.DropDownList;
             _cat.RightToLeft = RightToLeft.Yes; _cat.Font = Theme.F(11); _cat.Width = 170; _cat.Margin = new Padding(6, 12, 6, 0);
             _cat.Items.Add("كل التصنيفات");
-            foreach (var c in SampleData.Categories) _cat.Items.Add(c.Name);
+            foreach (var c in DatabaseService.GetCategories()) _cat.Items.Add(c.Name);
             _cat.SelectedIndex = 0;
             foreach (var dtp in new[] { _from, _to })
             {
@@ -169,12 +170,16 @@ namespace Masareefy.Views
             if (_loading) return;
             _loading = true;
 
-            _filtered = SampleData.Expenses
-                .Where(x => x.Date.Date >= _from.Value.Date && x.Date.Date <= _to.Value.Date)
-                .Where(x => _cat.SelectedIndex <= 0 || x.CategoryName == (string)_cat.SelectedItem)
-                .Where(x => string.IsNullOrWhiteSpace(_search.Text) || x.Description.Contains(_search.Text.Trim()))
-                .OrderByDescending(x => x.Date).ThenByDescending(x => x.Id)
-                .ToList();
+            try
+            {
+                _filtered = DatabaseService.GetExpenses(_from.Value, _to.Value,
+                    _cat.SelectedIndex <= 0 ? string.Empty : (string)_cat.SelectedItem, _search.Text.Trim());
+            }
+            catch (SqlException exception)
+            {
+                MessageBox.Show("خطأ في قراءة المصاريف من قاعدة البيانات:\n" + exception.Message, "Masareefy", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                _filtered = new List<Expense>();
+            }
 
             _grid.Rows.Clear();
             foreach (var x in _filtered)
@@ -184,13 +189,12 @@ namespace Masareefy.Views
             }
 
             _summary.Text = "عدد النتائج: " + _filtered.Count;
-            _loadedVersion = SampleData.ExpensesVersion;
+            _loadedVersion = DateTime.Now.Millisecond;
             _loading = false;
         }
 
         public void RefreshData()
         {
-            if (_loadedVersion == SampleData.ExpensesVersion) return;
             LoadData();
         }
 
@@ -201,10 +205,8 @@ namespace Masareefy.Views
             {
                 if (dlg.ShowDialog(FindForm()) != DialogResult.OK) return;
                 var r = dlg.Result;
-                r.Id = SampleData.NextExpenseId++;
-                SampleData.Expenses.Add(r);
-                SampleData.ExpensesVersion++;
-                LoadData();
+                try { DatabaseService.AddExpense(r); LoadData(); }
+                catch (SqlException exception) { MessageBox.Show("تعذر إضافة المصروف:\n" + exception.Message); }
             }
         }
 
@@ -215,10 +217,9 @@ namespace Masareefy.Views
             {
                 if (dlg.ShowDialog(FindForm()) != DialogResult.OK) return;
                 var r = dlg.Result;
-                x.Amount = r.Amount; x.CategoryName = r.CategoryName; x.Date = r.Date;
-                x.Description = r.Description; x.Notes = r.Notes;
-                SampleData.ExpensesVersion++;
-                LoadData();
+                r.Id = x.Id;
+                try { DatabaseService.UpdateExpense(r); LoadData(); }
+                catch (SqlException exception) { MessageBox.Show("تعذر تعديل المصروف:\n" + exception.Message); }
             }
         }
 
@@ -229,9 +230,8 @@ namespace Masareefy.Views
                 MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2,
                 MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign);
             if (answer != DialogResult.Yes) return;
-            SampleData.Expenses.Remove(x);
-            SampleData.ExpensesVersion++;
-            LoadData();
+            try { DatabaseService.DeleteExpense(x.Id); LoadData(); }
+            catch (SqlException exception) { MessageBox.Show("تعذر حذف المصروف:\n" + exception.Message); }
         }
     }
 }

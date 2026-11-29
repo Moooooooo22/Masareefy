@@ -45,7 +45,8 @@ namespace Masareefy.Views
             filterCard.Controls.Add(flow); flow.Dock = DockStyle.Fill;
             filterWrap.Controls.Add(filterCard); filterCard.Dock = DockStyle.Fill;
 
-            Theme.DockStack(this, FinanceChartGrid.Create(), header, filterWrap);
+            var charts = FinanceChartGrid.Create(true, 2026, 10);
+            Theme.DockStack(this, charts, header, filterWrap);
             UpdatePeriod();
         }
 

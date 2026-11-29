@@ -6,7 +6,7 @@
 
 Masareefy برنامج Windows Forms بـ C# و.NET 8 لمتابعة المصاريف. الواجهة فيها تسجيل دخول، لوحة رئيسية، مصاريف، تصنيفات، تقارير، وشاشة سيرفر تجريبية.
 
-**خلي بالك:** الحسابات بس هي اللي بتتحفظ في SQLite. المصاريف والتصنيفات والرسوم لسه بيانات تجريبية في `SampleData`، وأي تعديل عليها بيروح لما البرنامج يقفل.
+الحسابات بتتحفظ في SQLite، أما المصاريف والتصنيفات والتقارير والرسوم الأساسية بتتحفظ وتتحسب من SQL Server LocalDB في `MasareefyDb`.
 
 ## البرنامج بيبدأ منين؟
 
@@ -54,10 +54,10 @@ Masareefy برنامج Windows Forms بـ C# و.NET 8 لمتابعة المصا�
 | الملف | بيعمل إيه |
 |---|---|
 | `Views/BaseView.cs` | أصل مشترك للشاشات: يرسم خلفية خفيفة ويخزنها مؤقتًا عشان ما يعيدش رسمها كل مرة. |
-| `Views/DashboardView.cs` | الهوم: كروت الملخص والرسوم الأربعة. الأرقام الحالية تجريبية ومصدرها `SampleData`. |
-| `Views/ExpensesView.cs` | جدول المصاريف والبحث والتصفية والتنقل بين الصفحات. `LoadData` يجهز النتائج، و`AddExpense`/`EditExpense`/`DeleteExpense` تعدل البيانات التجريبية. التصدير حاليًا مجرد رسالة، مش تصدير فعلي. |
-| `Views/CategoriesView.cs` | جدول التصنيفات والنسب والألوان. الإضافة والتعديل والحذف بتتعامل مع `SampleData`; الحذف مرفوض لو التصنيف مستخدم في مصروف. |
-| `Views/ReportsView.cs` | شاشة التقارير والرسوم. اختيار الشهر بيغير عنوان الفترة، لكن قيم التقرير نفسها لسه تجريبية. |
+| `Views/DashboardView.cs` | الهوم: كروت الملخص والرسوم الأربعة محسوبة من SQL Server. |
+| `Views/ExpensesView.cs` | جدول المصاريف والبحث والتصفية وCRUD على SQL Server باستخدام Parameters. التصدير حاليًا مجرد رسالة، مش تصدير فعلي. |
+| `Views/CategoriesView.cs` | جدول التصنيفات والنسب والألوان وCRUD على SQL Server. |
+| `Views/ReportsView.cs` | شاشة التقارير والرسوم من بيانات SQL Server. |
 | `Views/ServerView.cs` | شكل توضيحي للسيرفر والأجهزة. زر التشغيل يغير الشكل والعداد فقط؛ مفيش TCP Server حقيقي لسه. |
 
 ### `Controls` — عناصر الواجهة
@@ -82,8 +82,9 @@ Masareefy برنامج Windows Forms بـ C# و.NET 8 لمتابعة المصا�
 |---|---|
 | `Helpers/Theme.cs` | ألوان وخطوط ومساعدات RTL. `Lbl` ينشئ Label عربي، `Header` يبني شريط العنوان، `DockStack` يرتب العناصر، و`StyleGrid` يوحد شكل الجداول. |
 | `Helpers/UserAccountStore.cs` | مخزن الحسابات الحقيقي في SQLite. `Register` ينشئ حساب، `VerifyCredentials` يتحقق من الدخول، و`ResetPassword` يغير كلمة المرور بكود الاستعادة. كلمات المرور والأكواد بتتحفظ كـPBKDF2 hashes مع salt. |
+| `Helpers/DatabaseService.cs` | اتصال SQL Server وتهيئة الجداول وCRUD والإحصائيات والـTransaction. يستخدم DataTable/SqlDataAdapter للعرض وSqlDataReader للتقارير وExecuteScalar للإجماليات. |
 | `Helpers/Session.cs` | يحتفظ باسم المستخدم الحالي طول ما البرنامج شغال؛ مش قاعدة بيانات ولا تخزين دائم. |
-| `Helpers/SampleData.cs` | بيانات الديمو للمصاريف والتصنيفات والرسوم. `Distribution` يجهز شرائح الرسم و`ColorOf` يجيب لون التصنيف. |
+| `Helpers/SampleData.cs` | بيانات قديمة لبعض عناصر التصميم؛ ليست مصدر بيانات المصاريف أو التقارير. |
 | `Helpers/ActionCell.cs` | يرسم أزرار تعديل وحذف داخل خلايا الجداول؛ `HitTest` يعرف المستخدم ضغط على أنهي زر. |
 | `Helpers/GfxPath.cs` | ينشئ مسارات الرسم للحواف الدائرية عشان تستخدمها الأزرار والكروت. |
 | `Helpers/IconPainter.cs` | يرسم الأيقونات بخطوط GDI+ بدل ملفات صور منفصلة. |
