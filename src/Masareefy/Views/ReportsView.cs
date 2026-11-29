@@ -12,6 +12,7 @@ namespace Masareefy.Views
         private readonly ComboBox _month = new ComboBox();
         private readonly ComboBox _year = new ComboBox();
         private readonly Label _period;
+        private readonly Panel _chartsHost = new Panel();
 
         // بنجهز فلاتر الفترة وشبكة الرسوم.
         public ReportsView()
@@ -38,22 +39,33 @@ namespace Masareefy.Views
             _period.Margin = new Padding(8, 26, 8, 0);
             flow.Controls.Add(_period);
             var show = new RoundedButton { Text = "عرض التقرير", Size = new Size(170, 44), Margin = new Padding(8, 26, 8, 0) };
-            show.Click += (s, e) => UpdatePeriod();
+            show.Click += (s, e) => RefreshReport();
             flow.Controls.Add(show);
             // زر العرض بيتضاف آخر واحد عشان يظهر في الطرف الشمال.
 
             filterCard.Controls.Add(flow); flow.Dock = DockStyle.Fill;
             filterWrap.Controls.Add(filterCard); filterCard.Dock = DockStyle.Fill;
 
-            var charts = FinanceChartGrid.Create(true, 2026, 10);
-            Theme.DockStack(this, charts, header, filterWrap);
-            UpdatePeriod();
+            _chartsHost.BackColor = Color.Transparent;
+            Theme.DockStack(this, _chartsHost, header, filterWrap);
+            RefreshReport();
         }
 
         // بيحدث عنوان الفترة المختارة.
         private void UpdatePeriod()
         {
             _period.Text = "شهر " + _month.SelectedItem + " " + _year.SelectedItem;
+        }
+
+        private void RefreshReport()
+        {
+            UpdatePeriod();
+            int year = int.Parse((string)_year.SelectedItem);
+            int month = _month.SelectedIndex + 1;
+            var charts = FinanceChartGrid.Create(true, year, month);
+            _chartsHost.Controls.Clear();
+            _chartsHost.Controls.Add(charts);
+            charts.Dock = DockStyle.Fill;
         }
 
         // بيجهز عنوان وقائمة اختيار جوه كارت الفلاتر.
