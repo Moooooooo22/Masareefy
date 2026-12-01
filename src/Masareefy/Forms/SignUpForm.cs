@@ -6,17 +6,15 @@ using Masareefy.Helpers;
 
 namespace Masareefy.Forms
 {
-    /// <summary>شاشة إنشاء حساب جديد وإظهار كود الاستعادة.</summary>
+    /// <summary>إنشاء حساب محلي وعرض رمز الاستعادة.</summary>
     public class SignUpForm : Form
     {
         protected override void OnLoad(EventArgs e) { UiText.Apply(this); base.OnLoad(e); }
-        // بيانات الحساب ورسالة التحقق.
         private readonly TextBox _userName = new TextBox();
         private readonly TextBox _password = new TextBox();
         private readonly TextBox _confirmPassword = new TextBox();
         private readonly Label _error = new Label { Tag = "LocalizeDynamic" };
 
-        // بنجهز الحقول وأزرار إظهار كلمة المرور.
         public SignUpForm()
         {
             Text = UiText.T("إنشاء حساب جديد");
@@ -50,7 +48,6 @@ namespace Masareefy.Forms
             AcceptButton = create;
         }
 
-        // بيضيف Label وحقل، ومعاه زر عين لو الحقل كلمة مرور.
         private void AddField(string labelText, TextBox input, int top, bool password)
         {
             var label = Theme.Lbl(labelText, 10, true);
@@ -69,7 +66,6 @@ namespace Masareefy.Forms
             }
         }
 
-        // بيتأكد من المدخلات وبعدها يسجل الحساب.
         private void CreateAccount()
         {
             if (_password.Text != _confirmPassword.Text)
@@ -98,7 +94,6 @@ namespace Masareefy.Forms
             }
         }
 
-        // بيعرض كود الاستعادة مرة واحدة بعد نجاح التسجيل.
         private void ShowRecoveryCode(string code)
         {
             using (var dialog = new Form())
@@ -146,7 +141,6 @@ namespace Masareefy.Forms
             }
         }
 
-        // بيعرض سبب رفض التسجيل للمستخدم.
         private void ShowError(string message)
         {
             _error.Text = message;

@@ -12,7 +12,7 @@ using Masareefy.Models;
 
 namespace Masareefy.Views
 {
-    /// <summary>صفحة المصاريف: بحث وفلاتر وجدول وإضافة وتعديل وحذف.</summary>
+    /// <summary>عرض المصروفات والبحث والتصفية وعمليات الإضافة والتعديل والحذف.</summary>
     public class ExpensesView : BaseView
     {
         private readonly DataGridView _grid = new DataGridView();
@@ -25,22 +25,18 @@ namespace Masareefy.Views
         private bool _loading;
         private readonly System.Collections.Generic.Dictionary<string, Color> _categoryColors = new System.Collections.Generic.Dictionary<string, Color>();
 
-        // بنجهز الفلاتر والجدول وأزرار التنقل بين الصفحات.
         public ExpensesView()
         {
-            // العنوان وزر إضافة مصروف.
             var add = new RoundedButton { Text = UiText.T("إضافة مصروف جديد"), Size = new Size(210, 44), Location = new Point(0, 8) };
             add.Click += (s, e) => AddExpense();
             var addWrap = new Panel { Width = 210, BackColor = Color.Transparent };
             addWrap.Controls.Add(add);
             var header = Theme.Header(UiText.T("المصاريف"), addWrap);
 
-            // الكارت اللي شايل الفلاتر والجدول والملخص.
             var body = new Panel { Padding = new Padding(28, 4, 28, 24), BackColor = Color.Transparent };
             var card = new RoundedPanel { Padding = new Padding(16) };
             body.Controls.Add(card); card.Dock = DockStyle.Fill;
 
-            // فلاتر التاريخ والتصنيف والبحث.
             var filters = new Panel { Height = 112, BackColor = Color.Transparent };
             var flow = new FlowLayoutPanel { FlowDirection = UiText.IsArabic ? FlowDirection.RightToLeft : FlowDirection.LeftToRight, WrapContents = true, AutoScroll = true, BackColor = Color.Transparent };
             _search.PlaceholderText = UiText.T("بحث في الوصف...");
@@ -68,7 +64,6 @@ namespace Masareefy.Views
             }
             filters.Controls.Add(flow); flow.Dock = DockStyle.Fill;
 
-            // أسفل الجدول: ملخص النتائج وزر التصدير.
             var footer = new Panel { Height = 58, BackColor = Color.Transparent, Padding = new Padding(0, 10, 0, 0) };
             var export = new RoundedButton { Text = UiText.T("تصدير إلى CSV"), Width = 180 };
             export.Click += (s, e) => MessageBox.Show(UiText.T("تصدير CSV (في الخلفية) هيتعمل في خطوة الـ Threading."), "Masareefy",
@@ -92,11 +87,9 @@ namespace Masareefy.Views
             LoadData();
         }
 
-        // بيجهز أعمدة الجدول وأحداث الرسم والضغط.
         private void BuildGrid()
         {
             Theme.StyleGrid(_grid);
-            // ترتيب الأعمدة الظاهر للمستخدم.
             AddCol("actions", UiText.T("إجراءات"), 14);
             AddCol("amount", UiText.T("المبلغ (EGP)"), 14);
             AddCol("category", UiText.T("التصنيف"), 20);
@@ -109,7 +102,6 @@ namespace Masareefy.Views
             _grid.CellMouseLeave += (s, e) => _grid.Cursor = Cursors.Default;
         }
 
-        // بيضيف عمود للجدول.
         private void AddCol(string name, string header, float weight)
         {
             var c = new DataGridViewTextBoxColumn { Name = name, HeaderText = header, FillWeight = weight, SortMode = DataGridViewColumnSortMode.NotSortable };
@@ -117,7 +109,6 @@ namespace Masareefy.Views
             _grid.Columns.Add(c); c.DisplayIndex = 0;
         }
 
-        // بيرسم خلية التصنيف ونقطة لونه.
         private void Grid_CellPainting(object sender, DataGridViewCellPaintingEventArgs e)
         {
             if (e.RowIndex < 0 || e.ColumnIndex < 0) return;
@@ -144,7 +135,6 @@ namespace Masareefy.Views
             }
         }
 
-        // بيعرف الضغط كان على زر التعديل ولا الحذف.
         private string HitAction(DataGridViewCellMouseEventArgs e)
         {
             if (e.RowIndex < 0 || e.ColumnIndex < 0 || _grid.Columns[e.ColumnIndex].Name != "actions") return null;
@@ -152,13 +142,11 @@ namespace Masareefy.Views
             return ActionCell.HitTest(cell, new Point(cell.X + e.X, cell.Y + e.Y));
         }
 
-        // بيغير شكل المؤشر لما يقف فوق زر إجراء.
         private void Grid_CellMouseMove(object sender, DataGridViewCellMouseEventArgs e)
         {
             _grid.Cursor = HitAction(e) != null ? Cursors.Hand : Cursors.Default;
         }
 
-        // بينفذ التعديل أو الحذف للصف المختار.
         private void Grid_CellMouseClick(object sender, DataGridViewCellMouseEventArgs e)
         {
             string action = HitAction(e);
@@ -168,7 +156,6 @@ namespace Masareefy.Views
             if (action == "edit") EditExpense(expense); else DeleteExpense(expense);
         }
 
-        // بيفلتر المصاريف ويعرض الصفحة الحالية.
         private void LoadData()
         {
             if (_loading) return;
@@ -211,7 +198,6 @@ namespace Masareefy.Views
             LoadData();
         }
 
-        // بيفتح نافذة الإضافة ويضيف المصروف للبيانات التجريبية.
         private void AddExpense()
         {
             using (var dlg = new ExpenseDialog())
@@ -223,7 +209,6 @@ namespace Masareefy.Views
             }
         }
 
-        // بيعدل بيانات المصروف الموجود.
         private void EditExpense(Expense x)
         {
             using (var dlg = new ExpenseDialog(x))
@@ -236,7 +221,6 @@ namespace Masareefy.Views
             }
         }
 
-        // بيطلب تأكيد قبل حذف المصروف.
         private void DeleteExpense(Expense x)
         {
             var answer = MessageBox.Show(UiText.T("متأكد إنك عايز تحذف المصروف ده؟\n") + x.Description, UiText.T("حذف مصروف"),

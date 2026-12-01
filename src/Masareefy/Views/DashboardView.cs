@@ -7,10 +7,9 @@ using Masareefy.Helpers;
 
 namespace Masareefy.Views
 {
-    /// <summary>الهوم: ملخص سريع وأربع رسوم على بيانات الديمو.</summary>
+    /// <summary>لوحة المعلومات والملخصات المالية للشهر الحالي.</summary>
     public class DashboardView : BaseView
     {
-        // بنجهز العنوان وكروت الملخص والرسوم.
         public DashboardView()
         {
             var scroll = new Panel { Dock = DockStyle.Fill, AutoScroll = true, BackColor = Color.Transparent };
@@ -18,7 +17,6 @@ namespace Masareefy.Views
             scroll.Controls.Add(content);
             Controls.Add(scroll);
 
-            // عنوان الصفحة واسم المستخدم والجرس.
             var right = new Panel { Width = 270, BackColor = Color.Transparent, RightToLeft = UiText.Direction };
             var bell = new BellButton { Count = 0, Location = new Point(0, 4) };
             var chip = new RoundedPanel { Radius = 24, Location = new Point(66, 8), Size = new Size(204, 48) };
@@ -29,7 +27,6 @@ namespace Masareefy.Views
             right.Controls.Add(bell); right.Controls.Add(chip);
             var header = Theme.Header(UiText.T("الصفحة الرئيسية"), right);
 
-            // كروت الملخص الأربعة.
             var stats = new Panel { Height = 180, Padding = new Padding(12, 0, 12, 0), BackColor = Color.Transparent };
             var row = FixedGrid(4, 1, 272, 160);
             row.Dock = DockStyle.Fill;
@@ -103,7 +100,6 @@ namespace Masareefy.Views
             FinanceChartGrid.ResizeContent(charts);
         }
 
-        // بيجهز شبكة بمقاسات ثابتة للكروت.
         private static TableLayoutPanel FixedGrid(int columns, int rows, int columnWidth, int rowHeight)
         {
             var t = new TableLayoutPanel
@@ -123,13 +119,11 @@ namespace Masareefy.Views
             return t;
         }
 
-        // بيجهز أيقونة جوه دايرة لون.
         private static IconBox Icon(string icon, Color color, Color circle)
         {
             return new IconBox { Icon = icon, IconColor = color, CircleFill = circle };
         }
 
-        /// <summary>بيبني كارت فيه أيقونة وسطور نص.</summary>
         private static RoundedPanel Card(Control iconControl, params Label[] lines)
         {
             var card = new RoundedPanel { Dock = DockStyle.Fill, Padding = new Padding(12), Margin = new Padding(6) };
@@ -147,7 +141,6 @@ namespace Masareefy.Views
 
     internal static class LabelExt
     {
-        /// <summary>بيحدد ارتفاع النص ويرجع الـLabel عشان يتضاف بسهولة.</summary>
         public static Label H(this Label l, int height) { l.Height = height; return l; }
     }
 }

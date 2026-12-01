@@ -7,7 +7,7 @@ using Masareefy.Models;
 
 namespace Masareefy.Helpers
 {
-    /// <summary>خدمة قاعدة البيانات الأساسية للمصاريف والتصنيفات.</summary>
+    /// <summary>خدمة الوصول إلى بيانات المصروفات والتصنيفات والتقارير في SQL Server.</summary>
     public static class DatabaseService
     {
         public sealed class CategorySpending

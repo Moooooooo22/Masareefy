@@ -8,12 +8,11 @@ using Masareefy.Models;
 
 namespace Masareefy.Forms
 {
-    /// <summary>نافذة إضافة أو تعديل مصروف.</summary>
+    /// <summary>إدخال بيانات المصروف والتحقق منها قبل الحفظ.</summary>
     public class ExpenseDialog : Form
     {
         protected override void Dispose(bool disposing) { if (disposing) _err.Dispose(); base.Dispose(disposing); }
         protected override void OnLoad(EventArgs e) { UiText.Apply(this); base.OnLoad(e); }
-        // المصروف اللي هيرجع للصفحة بعد الحفظ.
         public Expense Result { get; private set; }
 
         private readonly Expense _editing;
@@ -22,7 +21,6 @@ namespace Masareefy.Forms
         private ComboBox _cmbCategory;
         private DateTimePicker _dtp;
 
-        // بنجهز الحقول ونملاها لو بنعدل مصروف موجود.
         public ExpenseDialog(Expense existing = null)
         {
             _editing = existing;
@@ -71,7 +69,6 @@ namespace Masareefy.Forms
             else if (_cmbCategory.Items.Count > 0) _cmbCategory.SelectedIndex = 0;
         }
 
-        // بيضيف عنوان وحقل وبيزود مكان الحقل اللي بعده.
         private void AddField(string label, Control input, ref int y, int height)
         {
             var l = Theme.Lbl(label, 10, true, Theme.Ink, Align.Start);
@@ -84,7 +81,6 @@ namespace Masareefy.Forms
             y += 26 + height + 22;
         }
 
-        // بيتحقق من المبلغ والوصف والتصنيف قبل الحفظ.
         private void Save()
         {
             _err.Clear();
