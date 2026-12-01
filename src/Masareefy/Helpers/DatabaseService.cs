@@ -8,9 +8,9 @@ using Masareefy.Models;
 
 namespace Masareefy.Helpers
 {
-    /// <summary>خدمة البيانات المالية المقيدة بهوية الحساب المصادق عليه.</summary>
     public static class DatabaseService
     {
+        // Report result models (objects returned to charts).
         public sealed class CategorySpending
         {
             public string Name { get; set; }
@@ -18,17 +18,28 @@ namespace Masareefy.Helpers
             public decimal Budget { get; set; }
             public Color Color { get; set; }
         }
+
         public sealed class MonthlySpending
         {
             public string Label { get; set; }
             public decimal Amount { get; set; }
         }
+
+
+        // Connection settings: LocalDB instance and financial database.
         private const string Server = @"(localdb)\MSSQLLocalDB";
         private static readonly string Database = Environment.GetEnvironmentVariable("MASAREEFY_DATABASE") ?? "MasareefyDb";
         private static readonly string MasterConnectionString = $"Server={Server};Integrated Security=True;TrustServerCertificate=True;Connect Timeout=3;";
         private static readonly string ConnectionString = $"Server={Server};Database={Database};Integrated Security=True;TrustServerCertificate=True;Connect Timeout=3;";
         public static string LastMigrationBackupPath { get; private set; }
 
+
+        // =====================================================================
+        // STARTUP AND MIGRATION
+        // Create/upgrade the schema; back up legacy data before assigning ownership.
+        // =====================================================================
+
+        // Application startup: create or migrate the database without deleting existing records.
         public static void Initialize()
         {
             if (!System.Text.RegularExpressions.Regex.IsMatch(Database, @"^[A-Za-z][A-Za-z0-9_]{0,127}$"))
@@ -78,23 +89,38 @@ GROUP BY UserId,YEAR(ExpenseDate),MONTH(ExpenseDate);", connection, transaction)
                 }
             }
         }
+
+        // Execute an embedded SQL script using the supplied transaction.
         private static void ExecuteResource(SqlConnection connection, SqlTransaction transaction, string resource)
         {
             using (var stream = typeof(DatabaseService).Assembly.GetManifestResourceStream(resource))
             using (var reader = new StreamReader(stream))
             using (var command = new SqlCommand(reader.ReadToEnd(), connection, transaction)) command.ExecuteNonQuery();
         }
+
+
+
+        // =====================================================================
+        // CONNECTION AND ACCOUNT IDENTITY
+        // SQL Server connections and the identity shared with SQLite.
+        // =====================================================================
+
+        // Open a SQL Server connection. The caller must dispose it with using.
         public static SqlConnection OpenConnection()
         {
             var connection = new SqlConnection(ConnectionString);
             try { connection.Open(); return connection; } catch { connection.Dispose(); throw; }
         }
+
+        // Register the authenticated SQLite identity in FinancialUsers.
         public static void EnsureAccount(UserAccountStore.AccountIdentity account)
         {
             using (var connection = OpenConnection())
             using (var transaction = connection.BeginTransaction(IsolationLevel.Serializable))
             { EnsureAccount(connection, transaction, account); transaction.Commit(); }
         }
+
+        // Insert/update the identity within the caller's transaction.
         private static void EnsureAccount(SqlConnection connection, SqlTransaction transaction, UserAccountStore.AccountIdentity account)
         {
             if (account.UserId == Guid.Empty) throw new ArgumentException("Invalid account identity.");
@@ -103,6 +129,15 @@ INSERT INTO dbo.FinancialUsers(UserId,UserName) VALUES(@id,@name);
 ELSE UPDATE dbo.FinancialUsers SET UserName=@name WHERE UserId=@id;", connection, transaction))
             { command.Parameters.Add("@id", SqlDbType.UniqueIdentifier).Value = account.UserId; command.Parameters.Add("@name", SqlDbType.NVarChar, 32).Value = account.UserName; command.ExecuteNonQuery(); }
         }
+
+
+
+        // =====================================================================
+        // SHARED COMMAND HELPERS
+        // Typed parameters and account ownership checks used by CRUD operations.
+        // =====================================================================
+
+        // Add @userId from the authenticated Session; never accept ownership from a form.
         private static SqlCommand Scoped(string sql, SqlConnection connection, SqlTransaction transaction = null)
         {
             var userId = Session.RequireUserId();
@@ -110,22 +145,32 @@ ELSE UPDATE dbo.FinancialUsers SET UserName=@name WHERE UserId=@id;", connection
             command.Parameters.Add("@userId", SqlDbType.UniqueIdentifier).Value = userId;
             return command;
         }
+
+        // Validate money and set DECIMAL precision 18 / scale 2.
         private static void Money(SqlCommand command, string name, decimal value)
         {
             if (value < 0 || value > 9999999999999999.99m || decimal.Round(value, 2) != value) throw new ArgumentOutOfRangeException(name, "Use a non-negative amount with at most two decimal places.");
             var parameter = command.Parameters.Add(name, SqlDbType.Decimal); parameter.Precision = 18; parameter.Scale = 2; parameter.Value = value;
         }
+
+        // Add typed date-range parameters for filters and totals.
+        private static void Dates(SqlCommand command, DateTime from, DateTime to)
+        { command.Parameters.Add("@from", SqlDbType.Date).Value = from.Date; command.Parameters.Add("@to", SqlDbType.Date).Value = to.Date; }
+
+        // Reject a missing record or a record owned by a different account.
         private static void OneRow(int affected)
         {
             if (affected != 1) throw new InvalidOperationException(UiText.IsArabic ? "السجل غير موجود أو لا ينتمي إلى الحساب الحالي." : "The record does not exist or belongs to another account.");
         }
-        private static void RebuildSummaries(SqlConnection connection, SqlTransaction transaction)
-        {
-            using (var command = Scoped(@"DELETE FROM dbo.MonthlySummaries WHERE UserId=@userId;
-INSERT INTO dbo.MonthlySummaries(UserId,SummaryYear,SummaryMonth,TotalAmount)
-SELECT UserId,YEAR(ExpenseDate),MONTH(ExpenseDate),SUM(Amount) FROM dbo.Expenses WHERE UserId=@userId
-GROUP BY UserId,YEAR(ExpenseDate),MONTH(ExpenseDate);", connection, transaction)) command.ExecuteNonQuery();
-        }
+
+
+
+        // =====================================================================
+        // CATEGORIES - CRUD
+        // Category names are unique per account; used categories cannot be deleted.
+        // =====================================================================
+
+        // READ: ExecuteReader returns the current account's categories and monthly spending.
         public static List<Category> GetCategories()
         {
             var result = new List<Category>();
@@ -139,6 +184,43 @@ WHERE c.UserId=@userId GROUP BY c.Id,c.Name,c.MonthlyBudget,c.ColorArgb ORDER BY
                 while (reader.Read()) result.Add(new Category { Id = reader.GetInt32(0), Name = reader.GetString(1), MonthlyBudget = reader.GetDecimal(2), ColorValue = Color.FromArgb(reader.GetInt32(3)), Spent = reader.GetDecimal(4) });
             return result;
         }
+
+        // CREATE: insert a category owned by the current account.
+        public static void AddCategory(Category category)
+        {
+            using (var connection = OpenConnection())
+            using (var command = Scoped("INSERT INTO dbo.Categories(UserId,Name,MonthlyBudget,ColorArgb) VALUES(@userId,@name,@budget,@color)", connection))
+            { CategoryParameters(command, category); command.ExecuteNonQuery(); }
+        }
+
+        // Add typed name, budget and color parameters.
+        private static void CategoryParameters(SqlCommand command, Category category)
+        { command.Parameters.Add("@name", SqlDbType.NVarChar, 100).Value = category.Name; Money(command, "@budget", category.MonthlyBudget); command.Parameters.Add("@color", SqlDbType.Int).Value = category.ColorValue.ToArgb(); }
+
+        // UPDATE: require both category Id and the current UserId.
+        public static void UpdateCategory(Category category)
+        {
+            using (var connection = OpenConnection())
+            using (var command = Scoped("UPDATE dbo.Categories SET Name=@name,MonthlyBudget=@budget,ColorArgb=@color WHERE Id=@id AND UserId=@userId", connection))
+            { CategoryParameters(command, category); command.Parameters.Add("@id", SqlDbType.Int).Value = category.Id; OneRow(command.ExecuteNonQuery()); }
+        }
+
+        // DELETE: require ownership; SQL foreign keys protect related expenses.
+        public static void DeleteCategory(int id)
+        {
+            using (var connection = OpenConnection())
+            using (var command = Scoped("DELETE FROM dbo.Categories WHERE Id=@id AND UserId=@userId", connection))
+            { command.Parameters.Add("@id", SqlDbType.Int).Value = id; OneRow(command.ExecuteNonQuery()); }
+        }
+
+
+
+        // =====================================================================
+        // EXPENSES - CRUD
+        // The form passes an Expense model; ownership always comes from Session.
+        // =====================================================================
+
+        // READ: apply account/date/category/search filters; fill a DataTable using SqlDataAdapter.
         public static List<Expense> GetExpenses(DateTime from, DateTime to, string category, string search)
         {
             var result = new List<Expense>();
@@ -156,8 +238,8 @@ ORDER BY e.ExpenseDate DESC,e.Id DESC", connection))
             }
             return result;
         }
-        private static void Dates(SqlCommand command, DateTime from, DateTime to)
-        { command.Parameters.Add("@from", SqlDbType.Date).Value = from.Date; command.Parameters.Add("@to", SqlDbType.Date).Value = to.Date; }
+
+        // Add typed expense values; category lookup remains restricted to the current account.
         private static void ExpenseParameters(SqlCommand command, Expense expense)
         {
             command.Parameters.Add("@date", SqlDbType.Date).Value = expense.Date.Date;
@@ -165,6 +247,8 @@ ORDER BY e.ExpenseDate DESC,e.Id DESC", connection))
             command.Parameters.Add("@category", SqlDbType.NVarChar, 100).Value = expense.CategoryName;
             command.Parameters.Add("@notes", SqlDbType.NVarChar, 1000).Value = expense.Notes ?? string.Empty; Money(command, "@amount", expense.Amount);
         }
+
+        // CREATE: insert expense and rebuild this account's summaries in one transaction.
         public static void AddExpense(Expense expense)
         {
             using (var connection = OpenConnection())
@@ -176,6 +260,8 @@ SELECT @userId,@date,@description,c.Id,@amount,@notes FROM dbo.Categories c WHER
                 RebuildSummaries(connection, transaction); transaction.Commit();
             }
         }
+
+        // UPDATE: require ownership and update affected monthly totals in the same transaction.
         public static void UpdateExpense(Expense expense)
         {
             using (var connection = OpenConnection())
@@ -188,6 +274,8 @@ WHERE e.Id=@id AND e.UserId=@userId", connection, transaction))
                 RebuildSummaries(connection, transaction); transaction.Commit();
             }
         }
+
+        // DELETE: require ownership and rebuild summaries before committing.
         public static void DeleteExpense(int id)
         {
             using (var connection = OpenConnection())
@@ -198,37 +286,39 @@ WHERE e.Id=@id AND e.UserId=@userId", connection, transaction))
                 RebuildSummaries(connection, transaction); transaction.Commit();
             }
         }
-        public static void AddCategory(Category category)
+
+        // Transaction helper: rebuild only the current account's derived monthly totals.
+        private static void RebuildSummaries(SqlConnection connection, SqlTransaction transaction)
         {
-            using (var connection = OpenConnection())
-            using (var command = Scoped("INSERT INTO dbo.Categories(UserId,Name,MonthlyBudget,ColorArgb) VALUES(@userId,@name,@budget,@color)", connection))
-            { CategoryParameters(command, category); command.ExecuteNonQuery(); }
+            using (var command = Scoped(@"DELETE FROM dbo.MonthlySummaries WHERE UserId=@userId;
+INSERT INTO dbo.MonthlySummaries(UserId,SummaryYear,SummaryMonth,TotalAmount)
+SELECT UserId,YEAR(ExpenseDate),MONTH(ExpenseDate),SUM(Amount) FROM dbo.Expenses WHERE UserId=@userId
+GROUP BY UserId,YEAR(ExpenseDate),MONTH(ExpenseDate);", connection, transaction)) command.ExecuteNonQuery();
         }
-        private static void CategoryParameters(SqlCommand command, Category category)
-        { command.Parameters.Add("@name", SqlDbType.NVarChar, 100).Value = category.Name; Money(command, "@budget", category.MonthlyBudget); command.Parameters.Add("@color", SqlDbType.Int).Value = category.ColorValue.ToArgb(); }
-        public static void UpdateCategory(Category category)
-        {
-            using (var connection = OpenConnection())
-            using (var command = Scoped("UPDATE dbo.Categories SET Name=@name,MonthlyBudget=@budget,ColorArgb=@color WHERE Id=@id AND UserId=@userId", connection))
-            { CategoryParameters(command, category); command.Parameters.Add("@id", SqlDbType.Int).Value = category.Id; OneRow(command.ExecuteNonQuery()); }
-        }
-        public static void DeleteCategory(int id)
-        {
-            using (var connection = OpenConnection())
-            using (var command = Scoped("DELETE FROM dbo.Categories WHERE Id=@id AND UserId=@userId", connection))
-            { command.Parameters.Add("@id", SqlDbType.Int).Value = id; OneRow(command.ExecuteNonQuery()); }
-        }
+
+
+
+        // =====================================================================
+        // REPORTS AND DASHBOARD
+        // Read-only totals and chart data, always restricted to the current account.
+        // =====================================================================
+
+        // ExecuteScalar: return total spending within the requested date range.
         public static decimal GetTotalExpenses(DateTime from, DateTime to)
         {
             using (var connection = OpenConnection())
             using (var command = Scoped("SELECT ISNULL(SUM(Amount),0) FROM dbo.Expenses WHERE UserId=@userId AND ExpenseDate BETWEEN @from AND @to", connection))
             { Dates(command, from, to); return Convert.ToDecimal(command.ExecuteScalar()); }
         }
+
+        // ExecuteScalar: return the sum of the current account's category budgets.
         public static decimal GetTotalBudget()
         {
             using (var connection = OpenConnection())
             using (var command = Scoped("SELECT ISNULL(SUM(MonthlyBudget),0) FROM dbo.Categories WHERE UserId=@userId", connection)) return Convert.ToDecimal(command.ExecuteScalar());
         }
+
+        // ExecuteReader: return spending/budget/color per category for chart rendering.
         public static List<CategorySpending> GetCategorySpending(DateTime? from = null, DateTime? to = null)
         {
             var result = new List<CategorySpending>();
@@ -244,6 +334,8 @@ WHERE c.UserId=@userId GROUP BY c.Name,c.MonthlyBudget,c.ColorArgb ORDER BY SUM(
             }
             return result;
         }
+
+        // ExecuteReader: return monthly totals in calendar order, including zero-value months.
         public static List<MonthlySpending> GetMonthlySpending(int year, int monthCount)
         {
             var values = new Dictionary<int, decimal>(); var start = new DateTime(year, 1, 1);
@@ -260,5 +352,6 @@ GROUP BY MONTH(ExpenseDate) ORDER BY MONTH(ExpenseDate)", connection))
             for (int month = 1; month <= Math.Min(12, monthCount); month++) result.Add(new MonthlySpending { Label = UiText.MonthNames[month - 1], Amount = values.TryGetValue(month, out var amount) ? amount : 0 });
             return result;
         }
+
     }
 }
