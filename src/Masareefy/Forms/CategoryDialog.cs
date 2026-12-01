@@ -11,6 +11,8 @@ namespace Masareefy.Forms
     /// <summary>نافذة إضافة أو تعديل تصنيف وميزانيته ولونه.</summary>
     public class CategoryDialog : Form
     {
+        protected override void Dispose(bool disposing) { if (disposing) _err.Dispose(); base.Dispose(disposing); }
+        protected override void OnLoad(EventArgs e) { UiText.Apply(this); base.OnLoad(e); }
         // التصنيف اللي هيرجع للصفحة بعد الحفظ.
         public Category Result { get; private set; }
 
@@ -24,7 +26,7 @@ namespace Masareefy.Forms
         public CategoryDialog(Category existing = null)
         {
             _editing = existing;
-            Text = existing == null ? "إضافة تصنيف جديد" : "تعديل التصنيف";
+            Text = existing == null ? UiText.T("إضافة تصنيف جديد") : UiText.T("تعديل التصنيف");
             ClientSize = new Size(440, 400);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false; MinimizeBox = false;
@@ -34,15 +36,15 @@ namespace Masareefy.Forms
             _err.RightToLeft = true;
             _err.BlinkStyle = ErrorBlinkStyle.NeverBlink;
 
-            var l1 = Theme.Lbl("اسم التصنيف", 10, true, Theme.Ink, Align.Start); l1.Location = new Point(24, 18); l1.Size = new Size(392, 24);
-            _txtName = new TextBox { RightToLeft = RightToLeft.Yes, Font = Theme.F(11), Location = new Point(24, 44), Size = new Size(392, 28) };
+            var l1 = Theme.Lbl(UiText.T("اسم التصنيف"), 10, true, Theme.Ink, Align.Start); l1.Location = new Point(24, 18); l1.Size = new Size(392, 24);
+            _txtName = new TextBox { MaxLength = 100, RightToLeft = UiText.Direction, Font = Theme.F(11), Location = new Point(24, 44), Size = new Size(392, 28) };
 
-            var l2 = Theme.Lbl("الميزانية الشهرية (EGP)", 10, true, Theme.Ink, Align.Start); l2.Location = new Point(24, 92); l2.Size = new Size(392, 24);
-            _txtBudget = new TextBox { RightToLeft = RightToLeft.Yes, Font = Theme.F(11), Location = new Point(24, 118), Size = new Size(392, 28) };
+            var l2 = Theme.Lbl(UiText.T("الميزانية الشهرية (EGP)"), 10, true, Theme.Ink, Align.Start); l2.Location = new Point(24, 92); l2.Size = new Size(392, 24);
+            _txtBudget = new TextBox { RightToLeft = UiText.Direction, Font = Theme.F(11), Location = new Point(24, 118), Size = new Size(392, 28) };
 
-            var l3 = Theme.Lbl("اللون", 10, true, Theme.Ink, Align.Start); l3.Location = new Point(24, 166); l3.Size = new Size(392, 24);
+            var l3 = Theme.Lbl(UiText.T("اللون"), 10, true, Theme.Ink, Align.Start); l3.Location = new Point(24, 166); l3.Size = new Size(392, 24);
             _colorPreview = new Panel { Location = new Point(372, 194), Size = new Size(44, 34), BackColor = _color, BorderStyle = BorderStyle.FixedSingle };
-            var pick = new RoundedButton { Text = "اختيار لون", Location = new Point(24, 192), Size = new Size(160, 38), Fill = Color.White, HoverFill = Theme.Bg, TextColor = Theme.Ink, Stroke = Theme.Border };
+            var pick = new RoundedButton { Text = UiText.T("اختيار لون"), Location = new Point(24, 192), Size = new Size(160, 38), Fill = Color.White, HoverFill = Theme.Bg, TextColor = Theme.Ink, Stroke = Theme.Border };
             // اختيار لون جديد للتصنيف.
             pick.Click += (s, e) =>
             {
@@ -50,8 +52,8 @@ namespace Masareefy.Forms
                     if (cd.ShowDialog(this) == DialogResult.OK) { _color = cd.Color; _colorPreview.BackColor = _color; }
             };
 
-            var save = new RoundedButton { Text = "حفظ", Location = new Point(236, 330), Size = new Size(180, 46) };
-            var cancel = new RoundedButton { Text = "إلغاء", Location = new Point(24, 330), Size = new Size(190, 46), Fill = Color.White, HoverFill = Theme.Bg, TextColor = Theme.Ink, Stroke = Theme.Border };
+            var save = new RoundedButton { Text = UiText.T("حفظ"), Location = new Point(236, 330), Size = new Size(180, 46) };
+            var cancel = new RoundedButton { Text = UiText.T("إلغاء"), Location = new Point(24, 330), Size = new Size(190, 46), Fill = Color.White, HoverFill = Theme.Bg, TextColor = Theme.Ink, Stroke = Theme.Border };
             save.Click += (s, e) => Save();
             cancel.Click += (s, e) => { DialogResult = DialogResult.Cancel; Close(); };
 
@@ -74,10 +76,11 @@ namespace Masareefy.Forms
             bool ok = true;
             string name = _txtName.Text.Trim();
             decimal budget;
-            if (name.Length == 0) { _err.SetError(_txtName, "اكتب اسم التصنيف"); ok = false; }
-            else if (SampleData.Categories.Any(c => c.Name == name && (_editing == null || c.Id != _editing.Id)))
-            { _err.SetError(_txtName, "الاسم ده موجود قبل كده"); ok = false; }
-            if (!decimal.TryParse(_txtBudget.Text, out budget) || budget < 0) { _err.SetError(_txtBudget, "الميزانية لازم تكون رقم (صفر أو أكتر)"); ok = false; }
+            if (name.Length == 0) { _err.SetError(_txtName, UiText.T("اكتب اسم التصنيف")); ok = false; }
+            else if (DatabaseService.GetCategories().Any(c => c.Name == name && (_editing == null || c.Id != _editing.Id)))
+            { _err.SetError(_txtName, UiText.T("الاسم ده موجود قبل كده")); ok = false; }
+            if (!decimal.TryParse(_txtBudget.Text, out budget) || budget < 0) { _err.SetError(_txtBudget, UiText.T("الميزانية لازم تكون رقم (صفر أو أكتر)")); ok = false; }
+            if (budget > 9999999999999999.99m || decimal.Round(budget, 2) != budget) { _err.SetError(_txtBudget, UiText.IsArabic ? "استخدم رقمًا بمنزلتين عشريتين كحد أقصى." : "Use at most two decimal places."); ok = false; }
             if (!ok) return;
 
             Result = new Category

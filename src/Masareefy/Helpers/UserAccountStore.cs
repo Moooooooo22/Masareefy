@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Security.Cryptography;
 using Microsoft.Data.Sqlite;
@@ -13,7 +13,7 @@ namespace Masareefy.Helpers
         private const int SaltSize = 16;
         private const int HashSize = 32;
         // مسار قاعدة الحسابات جوه بيانات المستخدم.
-        private static readonly string DatabasePath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Masareefy", "users.db");
+        private static readonly string DatabasePath = Environment.GetEnvironmentVariable("MASAREEFY_USERS_PATH") ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Masareefy", "users.db");
 
         // بيتأكد من البيانات، ويضيف الحساب ويرجع كود الاستعادة.
         public static bool Register(string userName, string password, out string recoveryCode, out string error)
@@ -23,12 +23,12 @@ namespace Masareefy.Helpers
             userName = (userName ?? string.Empty).Trim();
             if (userName.Length < 3 || userName.Length > 32)
             {
-                error = "اسم المستخدم يجب أن يكون بين 3 و32 حرفًا.";
+                error = UiText.T("اسم المستخدم يجب أن يكون بين 3 و32 حرفًا.");
                 return false;
             }
             if (password == null || password.Length < 8 || password.Length > 128)
             {
-                error = "كلمة المرور يجب أن تكون بين 8 و128 حرفًا.";
+                error = UiText.T("كلمة المرور يجب أن تكون بين 8 و128 حرفًا.");
                 return false;
             }
 
@@ -41,7 +41,8 @@ namespace Masareefy.Helpers
             using (var connection = OpenConnection())
             using (var command = connection.CreateCommand())
             {
-                command.CommandText = "INSERT INTO Users (UserName, PasswordSalt, PasswordHash, RecoverySalt, RecoveryHash) VALUES ($name, $passwordSalt, $passwordHash, $recoverySalt, $recoveryHash);";
+                command.CommandText = "INSERT INTO Users (UserName, PasswordSalt, PasswordHash, RecoverySalt, RecoveryHash, RecoveryProtected) VALUES ($name, $passwordSalt, $passwordHash, $recoverySalt, $recoveryHash, $protected);";
+                command.Parameters.AddWithValue("$protected", Protect(recoveryCode));
                 command.Parameters.AddWithValue("$name", userName);
                 command.Parameters.AddWithValue("$passwordSalt", Convert.ToBase64String(passwordSalt));
                 command.Parameters.AddWithValue("$passwordHash", Convert.ToBase64String(passwordHash));
@@ -55,7 +56,7 @@ namespace Masareefy.Helpers
                 catch (SqliteException exception) when (exception.SqliteErrorCode == 19)
                 {
                     recoveryCode = null;
-                    error = "اسم المستخدم مستخدم بالفعل.";
+                    error = UiText.T("اسم المستخدم مستخدم بالفعل.");
                     return false;
                 }
             }
@@ -89,7 +90,7 @@ namespace Masareefy.Helpers
             error = null;
             if (newPassword == null || newPassword.Length < 8 || newPassword.Length > 128)
             {
-                error = "كلمة المرور الجديدة يجب أن تكون بين 8 و128 حرفًا.";
+                error = UiText.T("كلمة المرور الجديدة يجب أن تكون بين 8 و128 حرفًا.");
                 return false;
             }
 
@@ -102,14 +103,14 @@ namespace Masareefy.Helpers
                 {
                     if (!reader.Read())
                     {
-                        error = "اسم المستخدم أو كود الاستعادة غير صحيح.";
+                        error = UiText.T("اسم المستخدم أو كود الاستعادة غير صحيح.");
                         return false;
                     }
                     var salt = Convert.FromBase64String(reader.GetString(0));
                     var expectedHash = Convert.FromBase64String(reader.GetString(1));
                     if (!CryptographicOperations.FixedTimeEquals(Hash(NormalizeRecoveryCode(recoveryCode), salt), expectedHash))
                     {
-                        error = "اسم المستخدم أو كود الاستعادة غير صحيح.";
+                        error = UiText.T("اسم المستخدم أو كود الاستعادة غير صحيح.");
                         return false;
                     }
                 }
@@ -138,8 +139,51 @@ namespace Masareefy.Helpers
                 command.CommandText = "CREATE TABLE IF NOT EXISTS Users (UserName TEXT NOT NULL COLLATE NOCASE PRIMARY KEY, PasswordSalt TEXT NOT NULL, PasswordHash TEXT NOT NULL, RecoverySalt TEXT NOT NULL, RecoveryHash TEXT NOT NULL);";
                 command.ExecuteNonQuery();
             }
+            using (var schema = connection.CreateCommand())
+            {
+                schema.CommandText = "SELECT COUNT(*) FROM pragma_table_info('Users') WHERE name='RecoveryProtected';";
+                if (Convert.ToInt32(schema.ExecuteScalar()) == 0)
+                {
+                    schema.CommandText = "ALTER TABLE Users ADD COLUMN RecoveryProtected TEXT NULL;";
+                    schema.ExecuteNonQuery();
+                }
+            }
             return connection;
         }
+
+        public static string GetRecoveryCode(string userName)
+        {
+            using (var connection = OpenConnection())
+            using (var command = connection.CreateCommand())
+            {
+                command.CommandText = "SELECT RecoveryProtected FROM Users WHERE UserName=$name COLLATE NOCASE";
+                command.Parameters.AddWithValue("$name", userName);
+                var value = command.ExecuteScalar();
+                if (value == null || value == DBNull.Value) return null;
+                try { return System.Text.Encoding.UTF8.GetString(ProtectedData.Unprotect(Convert.FromBase64String((string)value), null, DataProtectionScope.CurrentUser)); }
+                catch (CryptographicException) { return null; }
+            }
+        }
+
+        public static string RegenerateRecoveryCode(string userName)
+        {
+            if (Session.UserName != userName) throw new InvalidOperationException("Sign in first.");
+            var code = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
+            var salt = RandomNumberGenerator.GetBytes(SaltSize);
+            using (var connection = OpenConnection())
+            using (var command = connection.CreateCommand())
+            {
+                command.CommandText = "UPDATE Users SET RecoverySalt=$salt, RecoveryHash=$hash, RecoveryProtected=$protected WHERE UserName=$name COLLATE NOCASE";
+                command.Parameters.AddWithValue("$salt", Convert.ToBase64String(salt));
+                command.Parameters.AddWithValue("$hash", Convert.ToBase64String(Hash(code, salt)));
+                command.Parameters.AddWithValue("$protected", Protect(code));
+                command.Parameters.AddWithValue("$name", userName);
+                if (command.ExecuteNonQuery() != 1) throw new InvalidOperationException("Account not found.");
+            }
+            return code;
+        }
+
+        private static string Protect(string code) => Convert.ToBase64String(ProtectedData.Protect(System.Text.Encoding.UTF8.GetBytes(code), null, DataProtectionScope.CurrentUser));
 
         // بيطلع هاش مملح لكلمة المرور أو كود الاستعادة.
         private static byte[] Hash(string value, byte[] salt)

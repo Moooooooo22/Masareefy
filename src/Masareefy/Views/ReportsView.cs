@@ -8,7 +8,7 @@ namespace Masareefy.Views
     /// <summary>صفحة التقارير وملخصها ورسومها التجريبية.</summary>
     public class ReportsView : BaseView
     {
-        private readonly ComboBox _type = new ComboBox();
+
         private readonly ComboBox _month = new ComboBox();
         private readonly ComboBox _year = new ComboBox();
         private readonly Label _period;
@@ -17,28 +17,25 @@ namespace Masareefy.Views
         // بنجهز فلاتر الفترة وشبكة الرسوم.
         public ReportsView()
         {
-            var header = Theme.Header("التقارير");
+            var header = Theme.Header(UiText.T("التقارير"));
 
             // فلاتر نوع التقرير والشهر والسنة.
-            var filterWrap = new Panel { Height = 104, Padding = new Padding(28, 4, 28, 8), BackColor = Color.Transparent, RightToLeft = RightToLeft.Yes };
+            var filterWrap = new Panel { Height = 184, Padding = new Padding(28, 4, 28, 8), BackColor = Color.Transparent, RightToLeft = UiText.Direction };
             var filterCard = new RoundedPanel { Padding = new Padding(12, 10, 12, 10) };
-            var flow = new FlowLayoutPanel { FlowDirection = FlowDirection.RightToLeft, WrapContents = false, BackColor = Color.Transparent, RightToLeft = RightToLeft.Yes };
+            var flow = new FlowLayoutPanel { FlowDirection = UiText.IsArabic ? FlowDirection.RightToLeft : FlowDirection.LeftToRight, WrapContents = true, AutoScroll = true, BackColor = Color.Transparent, RightToLeft = UiText.Direction };
 
-            _type.Items.AddRange(new object[] { "المصاريف حسب التصنيف", "المصاريف الشهرية", "الميزانية مقابل المصروف" });
-            _type.SelectedIndex = 0;
-            for (int i = 0; i < 12; i++) _month.Items.Add(SampleData.MonthNames[i]);
-            _month.SelectedIndex = 9;
-            _year.Items.AddRange(new object[] { "2025", "2026", "2027" });
-            _year.SelectedIndex = 1;
+            for (int i = 0; i < 12; i++) _month.Items.Add(UiText.MonthNames[i]);
+            _month.SelectedIndex = System.DateTime.Today.Month - 1;
+            for (int y = System.DateTime.Today.Year - 5; y <= System.DateTime.Today.Year + 1; y++) _year.Items.Add(y.ToString());
+            _year.SelectedIndex = 5;
 
-            flow.Controls.Add(Field("نوع التقرير", _type, 230));
-            flow.Controls.Add(Field("الشهر", _month, 150));
-            flow.Controls.Add(Field("السنة", _year, 110));
+            flow.Controls.Add(Field(UiText.T("الشهر"), _month, 150));
+            flow.Controls.Add(Field(UiText.T("السنة"), _year, 110));
             _period = Theme.Lbl("", 9.5f, false, Theme.Muted, Align.Center);
             _period.Size = new Size(160, 44);
             _period.Margin = new Padding(8, 26, 8, 0);
             flow.Controls.Add(_period);
-            var show = new RoundedButton { Text = "عرض التقرير", Size = new Size(170, 44), Margin = new Padding(8, 26, 8, 0) };
+            var show = new RoundedButton { Text = UiText.T("عرض التقرير"), Size = new Size(170, 44), Margin = new Padding(8, 26, 8, 0) };
             show.Click += (s, e) => RefreshReport();
             flow.Controls.Add(show);
             // زر العرض بيتضاف آخر واحد عشان يظهر في الطرف الشمال.
@@ -54,7 +51,7 @@ namespace Masareefy.Views
         // بيحدث عنوان الفترة المختارة.
         private void UpdatePeriod()
         {
-            _period.Text = "شهر " + _month.SelectedItem + " " + _year.SelectedItem;
+            _period.Text = UiText.T("شهر ") + _month.SelectedItem + " " + _year.SelectedItem;
         }
 
         private void RefreshReport()
@@ -63,6 +60,7 @@ namespace Masareefy.Views
             int year = int.Parse((string)_year.SelectedItem);
             int month = _month.SelectedIndex + 1;
             var charts = FinanceChartGrid.Create(true, year, month);
+            foreach (Control old in _chartsHost.Controls) old.Dispose();
             _chartsHost.Controls.Clear();
             _chartsHost.Controls.Add(charts);
             charts.Dock = DockStyle.Fill;
@@ -75,7 +73,7 @@ namespace Masareefy.Views
             var l = Theme.Lbl(label, 9.5f, false, Theme.Muted, Align.Start);
             l.Location = new Point(8, 0); l.Size = new Size(width, 24);
             combo.DropDownStyle = ComboBoxStyle.DropDownList;
-            combo.RightToLeft = RightToLeft.Yes;
+            combo.RightToLeft = UiText.Direction;
             combo.Font = Theme.F(11);
             combo.Location = new Point(8, 28);
             combo.Width = width;

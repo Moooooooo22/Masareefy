@@ -20,7 +20,7 @@ namespace Masareefy.Views
                 to = from.Value.AddMonths(1).AddDays(-1);
             }
             var categoryData = DatabaseService.GetCategorySpending(from, to);
-            var monthlyData = DatabaseService.GetMonthlySpending(year ?? 2026, 12);
+            var monthlyData = DatabaseService.GetMonthlySpending(year ?? DateTime.Today.Year, 12);
             var charts = new Panel
             {
                 Padding = new Padding(12, 4, 12, 16),
@@ -44,22 +44,22 @@ namespace Masareefy.Views
             grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 360));
 
             var monthlyCard = new RoundedPanel { Dock = DockStyle.Fill, Padding = new Padding(16), Margin = new Padding(8) };
-            var monthly = monthlyData.OrderBy(x => x.Label).ToList();
+            var monthly = monthlyData.ToList();
             var monthlyChart = new BarChart { Labels = monthly.Select(x => x.Label).ToArray(), Values = monthly.Select(x => (double)x.Amount).ToArray() };
-            var monthlyTitle = Theme.Lbl("المصاريف آخر 6 أشهر", 12, true, Theme.Ink, Align.Start);
+            var monthlyTitle = Theme.Lbl(UiText.T("المصاريف الشهرية"), 12, true, Theme.Ink, Align.Start);
             monthlyTitle.Height = 36;
             Theme.DockStack(monthlyCard, monthlyChart, monthlyTitle);
             grid.Controls.Add(monthlyCard, 0, 0);
 
             var slices = categoryData.Select(x => new ChartSlice(x.Name, (double)x.Amount, x.Color)).ToList();
-            var categoryCard = DonutCard("توزيع المصاريف حسب التصنيف", slices);
+            var categoryCard = DonutCard(UiText.T("توزيع المصاريف حسب التصنيف"), slices);
             grid.Controls.Add(categoryCard, 1, 0);
 
             var categoryLabels = categoryData.Select(category => category.Name).ToArray();
             var categoryValues = categoryData.Select(category => (double)category.Amount).ToArray();
             var spendingCard = new RoundedPanel { Dock = DockStyle.Fill, Padding = new Padding(16), Margin = new Padding(8) };
             var spendingChart = new BarChart { Labels = categoryLabels, Values = categoryValues, BarColor = Theme.Blue };
-            var spendingTitle = Theme.Lbl("المصروف حسب التصنيف", 12, true, Theme.Ink, Align.Start).H(36);
+            var spendingTitle = Theme.Lbl(UiText.T("المصروف حسب التصنيف"), 12, true, Theme.Ink, Align.Start).H(36);
             Theme.DockStack(spendingCard, spendingChart, spendingTitle);
             grid.Controls.Add(spendingCard, 0, 1);
 
@@ -70,12 +70,12 @@ namespace Masareefy.Views
             decimal overBudget = Math.Max(0, spent - budget);
             var budgetSlices = new System.Collections.Generic.List<ChartSlice>
             {
-                new ChartSlice("المصروف", (double)withinBudget, Theme.Primary),
-                new ChartSlice("المتبقي", (double)remainingBudget, Theme.Track)
+                new ChartSlice(UiText.T("المصروف"), (double)withinBudget, Theme.Primary),
+                new ChartSlice(UiText.T("المتبقي"), (double)remainingBudget, Theme.Track)
             };
             if (overBudget > 0)
-                budgetSlices.Add(new ChartSlice("تجاوز الميزانية", (double)overBudget, Theme.Danger));
-            grid.Controls.Add(DonutCard("استخدام الميزانية الشهرية", budgetSlices), 1, 1);
+                budgetSlices.Add(new ChartSlice(UiText.T("تجاوز الميزانية"), (double)overBudget, Theme.Danger));
+            grid.Controls.Add(DonutCard(UiText.T("استخدام الميزانية الشهرية"), budgetSlices), 1, 1);
 
             charts.Controls.Add(grid);
             charts.Resize += (sender, args) => ResizeContent(charts);
@@ -87,7 +87,7 @@ namespace Masareefy.Views
         {
             var card = new RoundedPanel { Dock = DockStyle.Fill, Padding = new Padding(16), Margin = new Padding(8) };
             var donut = new DonutChart { Slices = slices, MinimumSize = new Size(120, 120), Dock = DockStyle.Fill };
-            var legend = new LegendList { Width = 230, Padding = new Padding(0, 8, 0, 0), Dock = DockStyle.Right, AutoScroll = true };
+            var legend = new LegendList { Width = 150, Padding = new Padding(0, 8, 0, 0), Dock = DockStyle.Right, AutoScroll = true };
             legend.SetItems(slices);
             var heading = Theme.Lbl(title, 12, true, Theme.Ink, Align.Start);
             heading.Height = 36;
@@ -103,7 +103,20 @@ namespace Masareefy.Views
         public static void ResizeContent(Panel charts)
         {
             if (charts.Controls.Count == 0 || !(charts.Controls[0] is TableLayoutPanel grid)) return;
-            int availableWidth = charts.ClientSize.Width - charts.Padding.Horizontal;
+            int availableWidth = charts.ClientSize.Width - charts.Padding.Horizontal - (charts.AutoScroll ? SystemInformation.VerticalScrollBarWidth : 0);
+            bool narrow = availableWidth < 900;
+            int columns = narrow ? 1 : 2;
+            if (grid.ColumnCount != columns)
+            {
+                var cards = grid.Controls.Cast<Control>().ToArray();
+                grid.SuspendLayout(); grid.Controls.Clear(); grid.ColumnStyles.Clear(); grid.RowStyles.Clear();
+                grid.ColumnCount = columns; grid.RowCount = narrow ? 4 : 2;
+                for (int i = 0; i < columns; i++) grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f / columns));
+                for (int i = 0; i < grid.RowCount; i++) grid.RowStyles.Add(new RowStyle(SizeType.Absolute, 360));
+                for (int i = 0; i < cards.Length; i++) grid.Controls.Add(cards[i], i % columns, i / columns);
+                grid.ResumeLayout();
+            }
+            grid.Height = narrow ? 1440 : 720;
             if (availableWidth > 0) grid.Width = availableWidth;
             grid.Location = new Point(charts.Padding.Left, charts.Padding.Top);
         }

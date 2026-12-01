@@ -25,7 +25,7 @@ namespace Masareefy.Controls
             UseVisualStyleBackColor = false;
             BackColor = Color.Transparent;
             Cursor = Cursors.Hand;
-            RightToLeft = RightToLeft.Yes;
+            RightToLeft = UiText.Direction;
             Font = Theme.F(10.5f, true);
         }
 

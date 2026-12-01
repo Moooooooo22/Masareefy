@@ -25,12 +25,14 @@ namespace Masareefy.Helpers
         }
 
         private const string Server = @"(localdb)\MSSQLLocalDB";
-        private const string Database = "MasareefyDb";
-        private static readonly string MasterConnectionString = $"Server={Server};Integrated Security=True;TrustServerCertificate=True;";
-        private static readonly string ConnectionString = $"Server={Server};Database={Database};Integrated Security=True;TrustServerCertificate=True;";
+        private static readonly string Database = Environment.GetEnvironmentVariable("MASAREEFY_DATABASE") ?? "MasareefyDb";
+        private static readonly string MasterConnectionString = $"Server={Server};Integrated Security=True;TrustServerCertificate=True;Connect Timeout=3;";
+        private static readonly string ConnectionString = $"Server={Server};Database={Database};Integrated Security=True;TrustServerCertificate=True;Connect Timeout=3;";
 
         public static void Initialize()
         {
+            if (!System.Text.RegularExpressions.Regex.IsMatch(Database, @"^[A-Za-z][A-Za-z0-9_]{0,127}$"))
+                throw new InvalidOperationException("Invalid database name.");
             using (var master = new SqlConnection(MasterConnectionString))
             {
                 master.Open();
@@ -44,55 +46,9 @@ namespace Masareefy.Helpers
             using (var connection = OpenConnection())
             using (var command = connection.CreateCommand())
             {
-                command.CommandText = @"
-IF OBJECT_ID('dbo.Categories', 'U') IS NULL
-BEGIN
-    CREATE TABLE dbo.Categories
-    (
-        Id INT IDENTITY(1,1) PRIMARY KEY,
-        Name NVARCHAR(100) NOT NULL UNIQUE,
-        MonthlyBudget DECIMAL(18,2) NOT NULL CHECK (MonthlyBudget >= 0),
-        ColorArgb INT NOT NULL
-    );
-END;
-IF OBJECT_ID('dbo.MonthlySummaries', 'U') IS NULL
-BEGIN
-    CREATE TABLE dbo.MonthlySummaries
-    (
-        SummaryYear INT NOT NULL,
-        SummaryMonth INT NOT NULL,
-        TotalAmount DECIMAL(18,2) NOT NULL,
-        CONSTRAINT PK_MonthlySummaries PRIMARY KEY (SummaryYear, SummaryMonth)
-    );
-END;
-IF OBJECT_ID('dbo.Expenses', 'U') IS NULL
-BEGIN
-    CREATE TABLE dbo.Expenses
-    (
-        Id INT IDENTITY(1,1) PRIMARY KEY,
-        ExpenseDate DATE NOT NULL,
-        Description NVARCHAR(250) NOT NULL,
-        CategoryId INT NOT NULL,
-        Amount DECIMAL(18,2) NOT NULL CHECK (Amount > 0),
-        Notes NVARCHAR(1000) NULL,
-        CONSTRAINT FK_Expenses_Categories FOREIGN KEY (CategoryId) REFERENCES dbo.Categories(Id)
-    );
-END;
-IF NOT EXISTS (SELECT 1 FROM dbo.Categories)
-BEGIN
-    INSERT INTO dbo.Categories (Name, MonthlyBudget, ColorArgb) VALUES
-    (N'الطعام', 1000, -16711936), (N'المواصلات', 600, -16776961),
-    (N'الفواتير', 400, -23296), (N'التسوق', 800, -65281), (N'أخرى', 300, -8355712);
-END;
-IF NOT EXISTS (SELECT 1 FROM dbo.Expenses)
-BEGIN
-    INSERT INTO dbo.Expenses (ExpenseDate, Description, CategoryId, Amount, Notes)
-    SELECT DATEFROMPARTS(2026, 10, 16), N'غداء مع الأصدقاء', Id, 250, N'' FROM dbo.Categories WHERE Name = N'الطعام';
-    INSERT INTO dbo.Expenses (ExpenseDate, Description, CategoryId, Amount, Notes)
-    SELECT DATEFROMPARTS(2026, 10, 15), N'مواصلات عمل', Id, 80, N'' FROM dbo.Categories WHERE Name = N'المواصلات';
-    INSERT INTO dbo.Expenses (ExpenseDate, Description, CategoryId, Amount, Notes)
-    SELECT DATEFROMPARTS(2026, 10, 14), N'شراء ملابس', Id, 600, N'' FROM dbo.Categories WHERE Name = N'التسوق';
-END;";
+                using (var stream = typeof(DatabaseService).Assembly.GetManifestResourceStream("Masareefy.Schema.sql"))
+                using (var reader = new System.IO.StreamReader(stream))
+                    command.CommandText = reader.ReadToEnd();
                 command.ExecuteNonQuery();
             }
 
@@ -105,7 +61,8 @@ END;";
                     ON target.SummaryYear = source.SummaryYear AND target.SummaryMonth = source.SummaryMonth
                     WHEN MATCHED THEN UPDATE SET TotalAmount = source.TotalAmount
                     WHEN NOT MATCHED THEN INSERT (SummaryYear, SummaryMonth, TotalAmount)
-                    VALUES (source.SummaryYear, source.SummaryMonth, source.TotalAmount);";
+                    VALUES (source.SummaryYear, source.SummaryMonth, source.TotalAmount)
+                    WHEN NOT MATCHED BY SOURCE THEN DELETE;";
                 command.ExecuteNonQuery();
             }
         }
@@ -113,8 +70,8 @@ END;";
         public static SqlConnection OpenConnection()
         {
             var connection = new SqlConnection(ConnectionString);
-            connection.Open();
-            return connection;
+            try { connection.Open(); return connection; }
+            catch { connection.Dispose(); throw; }
         }
 
         public static List<Category> GetCategories()
@@ -123,6 +80,8 @@ END;";
             using (var connection = OpenConnection())
             using (var command = new SqlCommand(@"SELECT c.Id, c.Name, c.MonthlyBudget, c.ColorArgb,
                 ISNULL(SUM(e.Amount), 0) AS Spent FROM Categories c LEFT JOIN Expenses e ON e.CategoryId = c.Id
+                AND e.ExpenseDate >= DATEFROMPARTS(YEAR(GETDATE()), MONTH(GETDATE()), 1)
+                AND e.ExpenseDate < DATEADD(MONTH, 1, DATEFROMPARTS(YEAR(GETDATE()), MONTH(GETDATE()), 1))
                 GROUP BY c.Id, c.Name, c.MonthlyBudget, c.ColorArgb ORDER BY c.Name", connection))
             using (var reader = command.ExecuteReader())
                 while (reader.Read())
@@ -180,13 +139,13 @@ END;";
                     using (var summary = new SqlCommand(@"MERGE MonthlySummaries AS target
                         USING (SELECT @year AS SummaryYear, @month AS SummaryMonth, @amount AS TotalAmount) AS source
                         ON target.SummaryYear = source.SummaryYear AND target.SummaryMonth = source.SummaryMonth
-                        WHEN MATCHED THEN UPDATE SET TotalAmount = TotalAmount + source.TotalAmount
+                        WHEN MATCHED THEN UPDATE SET TotalAmount = target.TotalAmount + source.TotalAmount
                         WHEN NOT MATCHED THEN INSERT (SummaryYear, SummaryMonth, TotalAmount)
                         VALUES (source.SummaryYear, source.SummaryMonth, source.TotalAmount);", connection, transaction))
                     {
                         summary.Parameters.Add("@year", SqlDbType.Int).Value = expense.Date.Year;
                         summary.Parameters.Add("@month", SqlDbType.Int).Value = expense.Date.Month;
-                        summary.Parameters.Add("@amount", SqlDbType.Decimal).Value = expense.Amount;
+                        AddMoney(summary, "@amount", expense.Amount);
                         summary.ExecuteNonQuery();
                     }
                     transaction.Commit();
@@ -195,11 +154,30 @@ END;";
             }
         }
 
+        private static void RebuildSummaries(SqlConnection connection, SqlTransaction transaction)
+        {
+            using (var command = new SqlCommand(@"DELETE FROM MonthlySummaries;
+                INSERT INTO MonthlySummaries (SummaryYear, SummaryMonth, TotalAmount)
+                SELECT YEAR(ExpenseDate), MONTH(ExpenseDate), SUM(Amount)
+                FROM Expenses GROUP BY YEAR(ExpenseDate), MONTH(ExpenseDate);", connection, transaction))
+                command.ExecuteNonQuery();
+        }
+
+        private static void AddMoney(SqlCommand command, string name, decimal value)
+        {
+            if (value < 0 || value > 9999999999999999.99m || decimal.Round(value, 2) != value)
+                throw new ArgumentOutOfRangeException(name, "Use a non-negative amount with at most two decimal places.");
+            var parameter = command.Parameters.Add(name, SqlDbType.Decimal);
+            parameter.Precision = 18;
+            parameter.Scale = 2;
+            parameter.Value = value;
+        }
+
         private static void AddExpenseParameters(SqlCommand command, Expense expense)
         {
             command.Parameters.Add("@date", SqlDbType.Date).Value = expense.Date.Date;
             command.Parameters.Add("@description", SqlDbType.NVarChar, 250).Value = expense.Description;
-            command.Parameters.Add("@amount", SqlDbType.Decimal).Value = expense.Amount;
+            AddMoney(command, "@amount", expense.Amount);
             command.Parameters.Add("@notes", SqlDbType.NVarChar, 1000).Value = expense.Notes ?? string.Empty;
         }
 
@@ -257,29 +235,46 @@ END;";
                 command.Parameters.Add("@count", SqlDbType.Int).Value = monthCount;
                 using (var reader = command.ExecuteReader())
                     while (reader.Read())
-                        result.Add(new MonthlySpending { Label = SampleData.MonthNames[reader.GetInt32(0) - 1], Amount = reader.GetDecimal(1) });
+                        result.Add(new MonthlySpending { Label = UiText.MonthNames[reader.GetInt32(0) - 1], Amount = reader.GetDecimal(1) });
             }
-            return result;
+            var filled = new List<MonthlySpending>();
+            for (int month = 0; month < Math.Min(12, monthCount); month++)
+            {
+                string label = UiText.MonthNames[month];
+                filled.Add(result.Find(item => item.Label == label) ?? new MonthlySpending { Label = label, Amount = 0 });
+            }
+            return filled;
         }
 
         private static void ExecuteExpense(string sql, Expense expense, bool includeId)
         {
             using (var connection = OpenConnection())
-            using (var command = new SqlCommand(sql, connection))
+            using (var transaction = connection.BeginTransaction())
+            using (var command = new SqlCommand(sql, connection, transaction))
             {
                 command.Parameters.Add("@date", SqlDbType.Date).Value = expense.Date.Date;
                 command.Parameters.Add("@description", SqlDbType.NVarChar, 250).Value = expense.Description;
                 command.Parameters.Add("@category", SqlDbType.NVarChar, 100).Value = expense.CategoryName;
-                command.Parameters.Add("@amount", SqlDbType.Decimal).Value = expense.Amount;
+                AddMoney(command, "@amount", expense.Amount);
                 command.Parameters.Add("@notes", SqlDbType.NVarChar, 1000).Value = expense.Notes ?? string.Empty;
                 if (includeId) command.Parameters.Add("@id", SqlDbType.Int).Value = expense.Id;
-                command.ExecuteNonQuery();
+                if (command.ExecuteNonQuery() != 1) throw new InvalidOperationException("Expense or category no longer exists.");
+                RebuildSummaries(connection, transaction);
+                transaction.Commit();
             }
         }
 
         public static void DeleteExpense(int id)
         {
-            ExecuteNonQuery("DELETE FROM Expenses WHERE Id=@id", id);
+            using (var connection = OpenConnection())
+            using (var transaction = connection.BeginTransaction())
+            using (var command = new SqlCommand("DELETE FROM Expenses WHERE Id=@id", connection, transaction))
+            {
+                command.Parameters.Add("@id", SqlDbType.Int).Value = id;
+                command.ExecuteNonQuery();
+                RebuildSummaries(connection, transaction);
+                transaction.Commit();
+            }
         }
 
         public static void AddCategory(Category category)
@@ -288,7 +283,7 @@ END;";
             using (var command = new SqlCommand("INSERT INTO Categories (Name, MonthlyBudget, ColorArgb) VALUES (@name, @budget, @color)", connection))
             {
                 command.Parameters.Add("@name", SqlDbType.NVarChar, 100).Value = category.Name;
-                command.Parameters.Add("@budget", SqlDbType.Decimal).Value = category.MonthlyBudget;
+                AddMoney(command, "@budget", category.MonthlyBudget);
                 command.Parameters.Add("@color", SqlDbType.Int).Value = category.ColorValue.ToArgb();
                 command.ExecuteNonQuery();
             }
@@ -304,7 +299,7 @@ END;";
                     using (var command = new SqlCommand("UPDATE Categories SET Name=@name, MonthlyBudget=@budget, ColorArgb=@color WHERE Id=@id", connection, transaction))
                     {
                         command.Parameters.Add("@name", SqlDbType.NVarChar, 100).Value = category.Name;
-                        command.Parameters.Add("@budget", SqlDbType.Decimal).Value = category.MonthlyBudget;
+                        AddMoney(command, "@budget", category.MonthlyBudget);
                         command.Parameters.Add("@color", SqlDbType.Int).Value = category.ColorValue.ToArgb();
                         command.Parameters.Add("@id", SqlDbType.Int).Value = category.Id;
                         command.ExecuteNonQuery();

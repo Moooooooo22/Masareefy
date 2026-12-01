@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Windows.Forms;
@@ -20,7 +20,7 @@ namespace Masareefy.Views
             DoubleBuffered = true;
             BackColor = Theme.Bg;
             Dock = DockStyle.Fill;
-            RightToLeft = RightToLeft.Yes;
+            RightToLeft = UiText.Direction;
         }
 
         // بنعيد تجهيز الخلفية لما مقاس الشاشة يتغير.
@@ -130,7 +130,7 @@ namespace Masareefy.Views
             using (var font = Theme.F(size, true))
             using (var brush = new SolidBrush(color))
             using (var format = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center, FormatFlags = StringFormatFlags.DirectionRightToLeft })
-                graphics.DrawString("ج.م", font, brush, bounds, format);
+                graphics.DrawString(UiText.T("ج.م"), font, brush, bounds, format);
         }
 
         // بيرسم علامة المحفظة الخفيفة في الركن.

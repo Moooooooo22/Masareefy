@@ -47,12 +47,12 @@ namespace Masareefy.Helpers
             l.Font = F(size, bold);
             l.ForeColor = color ?? Ink;
             l.BackColor = Color.Transparent;
-            l.RightToLeft = RightToLeft.Yes;
+            l.RightToLeft = UiText.Direction;
             l.AutoSize = false;
             // المحاذاة بتتحدد حسب اتجاه الكتابة من اليمين للشمال.
             if (align == Align.Center) l.TextAlign = ContentAlignment.MiddleCenter;
-            else if (align == Align.End) l.TextAlign = ContentAlignment.MiddleLeft;
-            else l.TextAlign = ContentAlignment.MiddleRight;
+            else if (align == Align.End) l.TextAlign = ContentAlignment.MiddleRight;
+            else l.TextAlign = ContentAlignment.MiddleLeft;
             return l;
         }
 
@@ -76,13 +76,13 @@ namespace Masareefy.Helpers
             h.Height = 80;
             h.Padding = new Padding(28, 14, 28, 6);
             h.BackColor = Color.Transparent;
-            var t = Lbl(title, 20, true, Ink, Align.End);
+            var t = Lbl(title, 20, true, Ink, Align.Start);
             h.Controls.Add(t);
             t.Dock = DockStyle.Fill;
             if (rightSide != null)
             {
                 h.Controls.Add(rightSide);
-                rightSide.Dock = DockStyle.Right;
+                rightSide.Dock = UiText.IsArabic ? DockStyle.Left : DockStyle.Right;
             }
             return h;
         }
@@ -90,6 +90,7 @@ namespace Masareefy.Helpers
         /// <summary>بيوحد ألوان وخطوط وسلوك الجداول.</summary>
         public static void StyleGrid(DataGridView g)
         {
+            g.RightToLeft = UiText.Direction;
             g.BorderStyle = BorderStyle.None;
             g.BackgroundColor = Color.White;
             g.EnableHeadersVisualStyles = false;

@@ -1,0 +1,34 @@
+PASS register
+PASS duplicate username case insensitive
+PASS password verification
+PASS reject wrong password
+PASS DPAPI recovery round trip
+PASS reject wrong recovery code
+PASS reset password
+PASS old password invalid after reset
+PASS rotate recovery code
+PASS old recovery code invalid after rotation
+PASS category create and decimal precision
+PASS expense create, filter, parameter safety
+PASS summary on insert
+PASS move expense across months updates both summaries
+PASS foreign key prevents deleting a used category
+PASS failed write rolls back
+PASS category rename preserves foreign key relationship
+PASS delete last expense removes stale summary
+PASS category delete
+PASS login direction AR
+PASS instant language toggle AR to EN
+PASS brand remains unchanged AR
+PASS all pages render and status bar exists AR
+PASS logout closes authenticated window AR
+PASS login direction EN
+PASS instant language toggle EN to AR
+PASS brand remains unchanged EN
+PASS all pages render and status bar exists EN
+PASS logout closes authenticated window EN
+PASS SQLite legacy schema upgraded
+PASS seed data preserved
+PASS session clear
+PASS deleted expenses are not reseeded on restart
+ALL 33 CHECKS PASSED

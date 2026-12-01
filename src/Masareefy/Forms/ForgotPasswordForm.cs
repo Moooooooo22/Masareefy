@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Windows.Forms;
 using Masareefy.Controls;
@@ -9,17 +9,18 @@ namespace Masareefy.Forms
     /// <summary>شاشة تغيير كلمة المرور باستخدام كود الاستعادة.</summary>
     public class ForgotPasswordForm : Form
     {
+        protected override void OnLoad(EventArgs e) { UiText.Apply(this); base.OnLoad(e); }
         // بيانات الحساب والكود وكلمة المرور الجديدة.
         private readonly TextBox _userName = new TextBox();
         private readonly TextBox _recoveryCode = new TextBox();
         private readonly TextBox _newPassword = new TextBox();
         private readonly TextBox _confirmPassword = new TextBox();
-        private readonly Label _error = new Label();
+        private readonly Label _error = new Label { Tag = "LocalizeDynamic" };
 
         // بنجهز حقول الاستعادة والتأكيد.
         public ForgotPasswordForm()
         {
-            Text = "استعادة كلمة المرور";
+            Text = UiText.T("استعادة كلمة المرور");
             ClientSize = new Size(480, 600);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
@@ -27,16 +28,16 @@ namespace Masareefy.Forms
             StartPosition = FormStartPosition.CenterParent;
             BackColor = Theme.Bg;
             Font = Theme.F(10);
-            RightToLeft = RightToLeft.Yes;
+            RightToLeft = UiText.Direction;
 
-            var title = Theme.Lbl("استعادة كلمة المرور", 20, true, Theme.Ink, Align.Center);
+            var title = Theme.Lbl(UiText.T("استعادة كلمة المرور"), 20, true, Theme.Ink, Align.Center);
             title.SetBounds(40, 25, 400, 50);
             Controls.Add(title);
 
-            AddField("اسم المستخدم", _userName, 95, false);
-            AddField("كود الاستعادة", _recoveryCode, 180, false);
-            AddField("كلمة المرور الجديدة", _newPassword, 265, true);
-            AddField("تأكيد كلمة المرور الجديدة", _confirmPassword, 350, true);
+            AddField(UiText.T("اسم المستخدم"), _userName, 95, false);
+            AddField(UiText.T("كود الاستعادة"), _recoveryCode, 180, false);
+            AddField(UiText.T("كلمة المرور الجديدة"), _newPassword, 265, true);
+            AddField(UiText.T("تأكيد كلمة المرور الجديدة"), _confirmPassword, 350, true);
 
             _error.SetBounds(50, 435, 380, 32);
             _error.ForeColor = Theme.Danger;
@@ -44,7 +45,7 @@ namespace Masareefy.Forms
             _error.Visible = false;
             Controls.Add(_error);
 
-            var reset = new RoundedButton { Text = "تغيير كلمة المرور" };
+            var reset = new RoundedButton { Text = UiText.T("تغيير كلمة المرور") };
             reset.SetBounds(50, 485, 380, 46);
             reset.Click += (sender, args) => ResetPassword();
             Controls.Add(reset);
@@ -75,7 +76,7 @@ namespace Masareefy.Forms
         {
             if (_newPassword.Text != _confirmPassword.Text)
             {
-                ShowError("كلمتا المرور غير متطابقتين.");
+                ShowError(UiText.T("كلمتا المرور غير متطابقتين."));
                 return;
             }
 
@@ -88,13 +89,13 @@ namespace Masareefy.Forms
                     return;
                 }
 
-                MessageBox.Show(this, "تم تغيير كلمة المرور. يمكنك تسجيل الدخول الآن.", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(this, UiText.T("تم تغيير كلمة المرور. يمكنك تسجيل الدخول الآن."), Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
                 DialogResult = DialogResult.OK;
                 Close();
             }
             catch (Exception)
             {
-                ShowError("تعذّر تحديث كلمة المرور في قاعدة البيانات.");
+                ShowError(UiText.T("تعذّر تحديث كلمة المرور في قاعدة البيانات."));
             }
         }
 

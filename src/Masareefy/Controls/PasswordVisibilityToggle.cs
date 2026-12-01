@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Windows.Forms;
 using Masareefy.Helpers;
 
@@ -15,8 +15,8 @@ namespace Masareefy.Controls
         {
             _passwordBox = passwordBox ?? throw new ArgumentNullException(nameof(passwordBox));
             Text = "👁";
-            AccessibleName = "إظهار كلمة المرور";
-            AccessibleDescription = "إظهار أو إخفاء نص كلمة المرور";
+            AccessibleName = UiText.T("إظهار كلمة المرور");
+            AccessibleDescription = UiText.T("إظهار أو إخفاء نص كلمة المرور");
             Width = 40;
             FlatStyle = FlatStyle.Flat;
             FlatAppearance.BorderSize = 0;
@@ -35,7 +35,7 @@ namespace Masareefy.Controls
             int selectionStart = _passwordBox.SelectionStart;
             int selectionLength = _passwordBox.SelectionLength;
             _passwordBox.UseSystemPasswordChar = !_passwordBox.UseSystemPasswordChar;
-            AccessibleName = _passwordBox.UseSystemPasswordChar ? "إظهار كلمة المرور" : "إخفاء كلمة المرور";
+            AccessibleName = _passwordBox.UseSystemPasswordChar ? UiText.T("إظهار كلمة المرور") : UiText.T("إخفاء كلمة المرور");
             _passwordBox.Focus();
             _passwordBox.SelectionStart = Math.Min(selectionStart, _passwordBox.TextLength);
             _passwordBox.SelectionLength = Math.Min(selectionLength, _passwordBox.TextLength - _passwordBox.SelectionStart);

@@ -20,16 +20,22 @@ namespace Masareefy
             }
             catch (Exception exception)
             {
-                MessageBox.Show("تعذر تجهيز قاعدة بيانات المصاريف:\n" + exception.Message, "Masareefy", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(UiText.T("تعذر تجهيز قاعدة بيانات المصاريف:\n") + exception.Message, "Masareefy", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }
 
-            using (var login = new LoginForm())
+            UiText.Load();
+            while (true)
             {
-                if (login.ShowDialog() != DialogResult.OK) return;
+                using (var login = new LoginForm())
+                    if (login.ShowDialog() != DialogResult.OK) return;
+                using (var main = new MainForm())
+                {
+                    Application.Run(main);
+                    Session.Clear();
+                    if (!main.LogoutRequested) return;
+                }
             }
-
-            Application.Run(new MainForm());
         }
     }
 }
