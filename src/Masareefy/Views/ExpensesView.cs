@@ -168,7 +168,7 @@ namespace Masareefy.Views
                 _filtered = DatabaseService.GetExpenses(_from.Value, _to.Value,
                     _cat.SelectedIndex <= 0 ? string.Empty : (string)_cat.SelectedItem, _search.Text.Trim());
             }
-            catch (SqlException exception)
+            catch (Exception exception) when (exception is SqlException || exception is InvalidOperationException || exception is ArgumentException)
             {
                 MessageBox.Show(UiText.T("خطأ في قراءة المصاريف من قاعدة البيانات:\n") + exception.Message, "Masareefy", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 _filtered = new List<Expense>();
@@ -205,7 +205,7 @@ namespace Masareefy.Views
                 if (dlg.ShowDialog(FindForm()) != DialogResult.OK) return;
                 var r = dlg.Result;
                 try { DatabaseService.AddExpense(r); LoadData(); }
-                catch (SqlException exception) { MessageBox.Show(UiText.T("تعذر إضافة المصروف:\n") + exception.Message); }
+                catch (Exception exception) when (exception is SqlException || exception is InvalidOperationException || exception is ArgumentException) { MessageBox.Show(UiText.T("تعذر إضافة المصروف:\n") + exception.Message); }
             }
         }
 
@@ -217,7 +217,7 @@ namespace Masareefy.Views
                 var r = dlg.Result;
                 r.Id = x.Id;
                 try { DatabaseService.UpdateExpense(r); LoadData(); }
-                catch (SqlException exception) { MessageBox.Show(UiText.T("تعذر تعديل المصروف:\n") + exception.Message); }
+                catch (Exception exception) when (exception is SqlException || exception is InvalidOperationException || exception is ArgumentException) { MessageBox.Show(UiText.T("تعذر تعديل المصروف:\n") + exception.Message); }
             }
         }
 
@@ -228,7 +228,7 @@ namespace Masareefy.Views
                 MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign);
             if (answer != DialogResult.Yes) return;
             try { DatabaseService.DeleteExpense(x.Id); LoadData(); }
-            catch (SqlException exception) { MessageBox.Show(UiText.T("تعذر حذف المصروف:\n") + exception.Message); }
+            catch (Exception exception) when (exception is SqlException || exception is InvalidOperationException || exception is ArgumentException) { MessageBox.Show(UiText.T("تعذر حذف المصروف:\n") + exception.Message); }
         }
     }
 }

@@ -1,34 +1,112 @@
-PASS register
-PASS duplicate username case insensitive
-PASS password verification
-PASS reject wrong password
-PASS DPAPI recovery round trip
-PASS reject wrong recovery code
-PASS reset password
-PASS old password invalid after reset
-PASS rotate recovery code
-PASS old recovery code invalid after rotation
-PASS category create and decimal precision
-PASS expense create, filter, parameter safety
-PASS summary on insert
-PASS move expense across months updates both summaries
-PASS foreign key prevents deleting a used category
-PASS failed write rolls back
-PASS category rename preserves foreign key relationship
-PASS delete last expense removes stale summary
-PASS category delete
-PASS login direction AR
-PASS instant language toggle AR to EN
-PASS brand remains unchanged AR
-PASS all pages render and status bar exists AR
-PASS logout closes authenticated window AR
-PASS login direction EN
-PASS instant language toggle EN to AR
-PASS brand remains unchanged EN
-PASS all pages render and status bar exists EN
-PASS logout closes authenticated window EN
-PASS SQLite legacy schema upgraded
-PASS seed data preserved
-PASS session clear
-PASS deleted expenses are not reseeded on restart
-ALL 33 CHECKS PASSED
+Sole legacy owner and two-account isolation (69)
+PASS SQL backup created before legacy migration
+PASS legacy record counts and amounts preserved
+PASS legacy IDs, date, text and relationship preserved
+PASS old summary snapshot retained
+PASS financial reads reject signed-out session
+PASS old password still validates after SQLite identity migration
+PASS legacy account receives stable nonempty GUID
+PASS sign in OWNER_A
+PASS case-insensitive login retains canonical identity
+PASS sole legacy owner retains its records
+PASS legacy totals scoped to original owner
+PASS migration rerun is idempotent and identity stable
+PASS register second account
+PASS duplicate name rejected case-insensitively
+PASS DPAPI recovery code round trip
+PASS failed sign-in clears previous identity
+PASS sign in owner_a
+PASS A create and parameterized search preserve decimals
+PASS sign in owner_b
+PASS two accounts have distinct persistent IDs
+PASS new B ledger contains no A categories or expenses
+PASS B totals exclude A data
+PASS B category and monthly reports exclude A data
+PASS B cannot update A expense by ID
+PASS B cannot delete A expense by ID
+PASS B cannot update A category by ID
+PASS B cannot delete A category by ID
+PASS B cannot insert into an A-only category name
+PASS same category name allowed in separate accounts
+PASS duplicate category rejected within same account
+PASS B financial totals contain only B data
+PASS B report charts contain only B amounts
+PASS SQL composite FK rejects foreign-owned category even outside service
+PASS B cross-month update refreshes only B reports
+PASS B update preserves A stored summary
+PASS FK prevents deletion of own used category
+PASS invalid expense rolls back
+PASS failed insert leaves all accounts unchanged
+PASS own category rename preserves expense relationship
+PASS sign in owner_a
+PASS A values unchanged after all B mutation attempts
+PASS A cannot delete B expense by ID
+PASS A cannot edit B category by ID
+PASS A reports include own legacy and new amounts only
+PASS sign in owner_b
+PASS authenticated user rotates recovery code
+PASS old recovery code rejected
+PASS reset retains account ID and password verification
+PASS sign in owner_a
+PASS all views render for owner_a AR
+PASS logout closes account views owner_a AR
+PASS sign in owner_b
+PASS all views render for owner_b AR
+PASS logout closes account views owner_b AR
+PASS instant login language toggle
+PASS sign in owner_a
+PASS all views render for owner_a EN
+PASS logout closes account views owner_a EN
+PASS sign in owner_b
+PASS all views render for owner_b EN
+PASS logout closes account views owner_b EN
+PASS instant login language toggle
+PASS sign in owner_b
+PASS B deletes only own ledger
+PASS B deletion removes only B summaries
+PASS sign in owner_a
+PASS A legacy and new rows survive B deletion
+PASS logout clears all identity state
+PASS signed-out reports rejected
+ALL 69 CHECKS PASSED
+
+
+Ambiguous legacy ownership (11)
+PASS SQL backup created before legacy migration
+PASS legacy record counts and amounts preserved
+PASS legacy IDs, date, text and relationship preserved
+PASS old summary snapshot retained
+PASS financial reads reject signed-out session
+PASS ambiguous legacy ownership retained without disclosure
+PASS sign in owner_a
+PASS legacy data not silently claimed by account
+PASS restart never assigns preserved ownerless records to first new account
+PASS sign in owner_b
+PASS second account cannot see unassigned legacy amounts
+ALL 11 CHECKS PASSED
+
+
+Ownerless legacy data (10)
+PASS SQL backup created before legacy migration
+PASS legacy record counts and amounts preserved
+PASS legacy IDs, date, text and relationship preserved
+PASS old summary snapshot retained
+PASS financial reads reject signed-out session
+PASS ambiguous legacy ownership retained without disclosure
+PASS new account after ownerless migration
+PASS sign in owner_a
+PASS legacy data not silently claimed by account
+PASS restart never assigns preserved ownerless records to first new account
+ALL 10 CHECKS PASSED
+
+
+Fresh installation (6)
+PASS fresh install contains no shared seed data
+PASS two accounts register on fresh install
+PASS sign in fresh_a
+PASS sign in fresh_b
+PASS fresh second account has independent empty ledger
+PASS empty-account expense dialog opens without selected-category failure
+ALL 6 CHECKS PASSED
+
+TOTAL: 96 CHECKS PASSED

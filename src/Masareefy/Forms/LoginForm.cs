@@ -106,15 +106,13 @@ namespace Masareefy.Forms
 
             try
             {
-                if (!UserAccountStore.VerifyCredentials(name, _password.Text))
+                if (!UserAccountStore.SignIn(name, _password.Text))
                 {
                     _error.Text = UiText.T("اسم المستخدم أو كلمة المرور غير صحيحة.");
                     _error.Visible = true;
                     return;
                 }
 
-                Session.UserName = name;
-                Session.RecoveryCode = UserAccountStore.GetRecoveryCode(name);
                 DialogResult = DialogResult.OK;
                 Close();
             }
