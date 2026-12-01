@@ -31,7 +31,13 @@ namespace Masareefy.Controls
             int size = Math.Min(Width, Height) - 24;
             if (size < 50 || Slices == null || Slices.Count == 0) return; // Increased minimum from 30 to 50
             double total = Slices.Sum(s => s.Value);
-            if (total <= 0) return;
+            if (total <= 0)
+            {
+                using (var pen = new Pen(Masareefy.Helpers.Theme.Track, 18))
+                    g.DrawEllipse(pen, (Width - size) / 2 + 12, (Height - size) / 2 + 12, size - 24, size - 24);
+                TextRenderer.DrawText(g, Masareefy.Helpers.UiText.IsArabic ? "لا توجد مصاريف" : "No expenses", Font, ClientRectangle, Masareefy.Helpers.Theme.Muted, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+                return;
+            }
 
             var rect = new Rectangle((Width - size) / 2, (Height - size) / 2, size, size);
             float start = -90f;

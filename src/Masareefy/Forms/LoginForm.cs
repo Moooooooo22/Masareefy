@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Windows.Forms;
 using Masareefy.Controls;
@@ -9,15 +9,16 @@ namespace Masareefy.Forms
     /// <summary>شاشة الدخول ومنها بنوصل للتسجيل واستعادة كلمة المرور.</summary>
     public class LoginForm : Form
     {
+        protected override void OnLoad(EventArgs e) { UiText.Apply(this); base.OnLoad(e); }
         // حقول الدخول ورسالة الخطأ.
         private readonly TextBox _userName = new TextBox();
         private readonly TextBox _password = new TextBox();
-        private readonly Label _error = new Label();
+        private readonly Label _error = new Label { Tag = "LocalizeDynamic" };
 
         // بنجهز شاشة الدخول وأزرار التنقل للشاشات التانية.
         public LoginForm()
         {
-            Text = "Masareefy - تسجيل الدخول";
+            Text = UiText.T("Masareefy - تسجيل الدخول");
             ClientSize = new Size(600, 700);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
@@ -25,30 +26,30 @@ namespace Masareefy.Forms
             StartPosition = FormStartPosition.CenterScreen;
             BackColor = Theme.Bg;
             Font = Theme.F(10);
-            RightToLeft = RightToLeft.Yes;
+            RightToLeft = UiText.Direction;
 
-            var title = Theme.Lbl("أهلًا بك في مصاريفي", 20, true, Theme.Ink, Align.Center);
+            var title = Theme.Lbl(UiText.T("أهلًا بك في مصاريفي"), 20, true, Theme.Ink, Align.Center);
             title.SetBounds(50, 55, 500, 70);
             Controls.Add(title);
-            var subtitle = Theme.Lbl("سجّل الدخول لمتابعة مصاريفك", 10, false, Theme.Muted, Align.Center);
+            var subtitle = Theme.Lbl(UiText.T("سجّل الدخول لمتابعة مصاريفك"), 10, false, Theme.Muted, Align.Center);
             subtitle.SetBounds(50, 130, 500, 42);
             Controls.Add(subtitle);
 
-            var userLabel = Theme.Lbl("اسم المستخدم", 10, true);
+            var userLabel = Theme.Lbl(UiText.T("اسم المستخدم"), 10, true);
             userLabel.SetBounds(70, 205, 460, 32);
             Controls.Add(userLabel);
             _userName.SetBounds(70, 242, 460, 48);
             _userName.Font = Theme.F(11);
-            _userName.RightToLeft = RightToLeft.Yes;
+            _userName.RightToLeft = UiText.Direction;
             Controls.Add(_userName);
 
-            var passwordLabel = Theme.Lbl("كلمة المرور", 10, true);
+            var passwordLabel = Theme.Lbl(UiText.T("كلمة المرور"), 10, true);
             passwordLabel.SetBounds(70, 325, 460, 32);
             Controls.Add(passwordLabel);
             _password.SetBounds(70, 362, 408, 48);
             _password.Font = Theme.F(11);
             _password.UseSystemPasswordChar = true;
-            _password.RightToLeft = RightToLeft.Yes;
+            _password.RightToLeft = UiText.Direction;
             Controls.Add(_password);
             var revealPassword = new PasswordVisibilityToggle(_password);
             revealPassword.SetBounds(484, 362, 46, 48);
@@ -60,12 +61,12 @@ namespace Masareefy.Forms
             _error.Visible = false;
             Controls.Add(_error);
 
-            var login = new RoundedButton { Text = "تسجيل الدخول", BackColor = Theme.Bg };
+            var login = new RoundedButton { Text = UiText.T("تسجيل الدخول"), BackColor = Theme.Bg };
             login.SetBounds(70, 495, 460, 62);
             login.Click += (sender, args) => Login();
             Controls.Add(login);
 
-            var signUp = new RoundedButton { Text = "إنشاء حساب", BackColor = Theme.Bg };
+            var signUp = new RoundedButton { Text = UiText.T("إنشاء حساب"), BackColor = Theme.Bg };
             signUp.SetBounds(70, 580, 220, 58);
             signUp.Click += (sender, args) =>
             {
@@ -74,7 +75,7 @@ namespace Masareefy.Forms
             };
             Controls.Add(signUp);
 
-            var forgotPassword = new RoundedButton { Text = "نسيت كلمة المرور؟", BackColor = Theme.Bg };
+            var forgotPassword = new RoundedButton { Text = UiText.T("نسيت كلمة المرور؟"), BackColor = Theme.Bg };
             forgotPassword.SetBounds(310, 580, 220, 58);
             forgotPassword.Click += (sender, args) =>
             {
@@ -83,6 +84,16 @@ namespace Masareefy.Forms
             };
             Controls.Add(forgotPassword);
             AcceptButton = login;
+            var language = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, RightToLeft = RightToLeft.No };
+            language.Items.AddRange(new object[] { "العربية", "English" });
+            language.SetBounds(370, 12, 160, 30);
+            language.SelectedIndex = UiText.IsArabic ? 0 : 1;
+            Controls.Add(language);
+            language.SelectedIndexChanged += (s, e) =>
+            {
+                UiText.SetLanguage(language.SelectedIndex == 0);
+                UiText.Apply(this);
+            };
         }
 
         // بيتأكد من الحساب ويحفظ اسمه في الجلسة.
@@ -91,7 +102,7 @@ namespace Masareefy.Forms
             var name = _userName.Text.Trim();
             if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(_password.Text))
             {
-                _error.Text = "أدخل اسم المستخدم وكلمة المرور.";
+                _error.Text = UiText.T("أدخل اسم المستخدم وكلمة المرور.");
                 _error.Visible = true;
                 return;
             }
@@ -100,18 +111,19 @@ namespace Masareefy.Forms
             {
                 if (!UserAccountStore.VerifyCredentials(name, _password.Text))
                 {
-                    _error.Text = "اسم المستخدم أو كلمة المرور غير صحيحة.";
+                    _error.Text = UiText.T("اسم المستخدم أو كلمة المرور غير صحيحة.");
                     _error.Visible = true;
                     return;
                 }
 
                 Session.UserName = name;
+                Session.RecoveryCode = UserAccountStore.GetRecoveryCode(name);
                 DialogResult = DialogResult.OK;
                 Close();
             }
             catch (Exception)
             {
-                _error.Text = "تعذّر الوصول إلى قاعدة الحسابات.";
+                _error.Text = UiText.T("تعذّر الوصول إلى قاعدة الحسابات.");
                 _error.Visible = true;
             }
         }

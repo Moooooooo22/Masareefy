@@ -24,13 +24,13 @@ namespace Masareefy.Views
         {
             // العنوان وحالة السيرفر وزر التشغيل.
             var right = new Panel { Width = 430, BackColor = Color.Transparent, RightToLeft = RightToLeft.No };
-            _toggle = new RoundedButton { Text = "إيقاف السيرفر", Size = new Size(176, 44), Location = new Point(238, 8), Fill = Theme.Danger, HoverFill = Color.FromArgb(190, 50, 50) };
+            _toggle = new RoundedButton { Text = UiText.T("إيقاف السيرفر"), Size = new Size(176, 44), Location = new Point(238, 8), Fill = Theme.Danger, HoverFill = Color.FromArgb(190, 50, 50) };
             _toggle.Click += (s, e) => Toggle();
-            _status = Theme.Lbl("السيرفر يعمل", 11, true, Theme.Success, Align.Start);
+            _status = Theme.Lbl(UiText.T("السيرفر يعمل"), 11, true, Theme.Success, Align.Start);
             _status.Location = new Point(0, 8); _status.Size = new Size(174, 44);
             _dot.Dot = Theme.Success; _dot.Location = new Point(184, 8); _dot.Size = new Size(28, 44);
             right.Controls.Add(_toggle); right.Controls.Add(_status); right.Controls.Add(_dot);
-            var header = Theme.Header("إدارة السيرفر", right);
+            var header = Theme.Header(UiText.T("إدارة السيرفر"), right);
 
             // بطاقات مدة التشغيل والأجهزة وحالة السيرفر.
             var cards = new Panel { Height = 198, Padding = new Padding(20, 0, 20, 0), BackColor = Color.Transparent };
@@ -40,21 +40,21 @@ namespace Masareefy.Views
 
             _uptimeValue = LtrLabel(Format(_uptime), 18, true); _uptimeValue.Height = 40;
             row.Controls.Add(Card("clock", Theme.Primary,
-                Theme.Lbl("وقت التشغيل", 10, false, Theme.Muted).Tall(26), _uptimeValue,
-                Theme.Lbl("منذ", 9, false, Theme.Muted).Tall(20),
+                Theme.Lbl(UiText.T("وقت التشغيل"), 10, false, Theme.Muted).Tall(26), _uptimeValue,
+                Theme.Lbl(UiText.T("منذ"), 9, false, Theme.Muted).Tall(20),
                 LtrLabel("16/10/2026 10:30", 9).Tall(22)), 0, 0);
 
             row.Controls.Add(Card("people", Theme.Primary,
-                Theme.Lbl("الأجهزة المتصلة", 10, false, Theme.Muted).Tall(26),
+                Theme.Lbl(UiText.T("الأجهزة المتصلة"), 10, false, Theme.Muted).Tall(26),
                 LtrLabel("3", 20, true).Tall(40),
-                Theme.Lbl("عرض الأجهزة", 9.5f, true, Theme.Primary).Tall(26)), 1, 0);
+                Theme.Lbl(UiText.T("عرض الأجهزة"), 9.5f, true, Theme.Primary).Tall(26)), 1, 0);
 
-            _statusValue = Theme.Lbl("يعمل", 16, true, Theme.Success); _statusValue.Height = 36;
+            _statusValue = Theme.Lbl(UiText.T("يعمل"), 16, true, Theme.Success); _statusValue.Height = 36;
             row.Controls.Add(Card("wifi", Theme.Primary,
-                Theme.Lbl("حالة السيرفر", 10, false, Theme.Muted).Tall(24), _statusValue,
-                Theme.Lbl("العنوان", 9, false, Theme.Muted).Tall(18),
+                Theme.Lbl(UiText.T("حالة السيرفر"), 10, false, Theme.Muted).Tall(24), _statusValue,
+                Theme.Lbl(UiText.T("العنوان"), 9, false, Theme.Muted).Tall(18),
                 LtrLabel("192.168.1.10", 9).Tall(20),
-                Theme.Lbl("المنفذ", 9, false, Theme.Muted).Tall(18),
+                Theme.Lbl(UiText.T("المنفذ"), 9, false, Theme.Muted).Tall(18),
                 LtrLabel("5050", 9).Tall(20)), 2, 0);
             cards.Controls.Add(row); row.Dock = DockStyle.Fill;
 
@@ -66,14 +66,14 @@ namespace Masareefy.Views
             Theme.StyleGrid(_grid);
             _grid.ColumnHeadersHeight = 50;
             _grid.ColumnHeadersDefaultCellStyle.Font = Theme.F(10.5f, true);
-            AddCol("status", "الحالة", 20);
-            AddCol("time", "وقت الاتصال", 18);
+            AddCol("status", UiText.T("الحالة"), 20);
+            AddCol("time", UiText.T("وقت الاتصال"), 18);
             AddCol("ip", "IP", 20);
-            AddCol("device", "اسم الجهاز", 30);
+            AddCol("device", UiText.T("اسم الجهاز"), 30);
             AddCol("id", "#", 12);
-            _grid.Rows.Add("متصل الآن", "10:32", "192.168.1.12", "Mohamed-PC", 1);
-            _grid.Rows.Add("متصل الآن", "10:45", "192.168.1.15", "Malak-PC", 2);
-            _grid.Rows.Add("متصل الآن", "11:10", "192.168.1.18", "Jana-PC", 3);
+            _grid.Rows.Add(UiText.T("متصل الآن"), "10:32", "192.168.1.12", "Mohamed-PC", 1);
+            _grid.Rows.Add(UiText.T("متصل الآن"), "10:45", "192.168.1.15", "Malak-PC", 2);
+            _grid.Rows.Add(UiText.T("متصل الآن"), "11:10", "192.168.1.18", "Jana-PC", 3);
             _grid.CellPainting += Grid_CellPainting;
             card.Controls.Add(_grid); _grid.Dock = DockStyle.Fill;
 
@@ -82,6 +82,12 @@ namespace Masareefy.Views
             _timer.Interval = 1000;
             _timer.Tick += (s, e) => { if (_running) { _uptime = _uptime.Add(TimeSpan.FromSeconds(1)); _uptimeValue.Text = Format(_uptime); } };
             _timer.Start();
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) _timer.Dispose();
+            base.Dispose(disposing);
         }
 
         // بيعرض الوقت بصيغة ساعات:دقايق:ثواني.
@@ -113,7 +119,7 @@ namespace Masareefy.Views
             e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
             var b = e.CellBounds;
             Color c = _running ? Theme.Success : Theme.Gray;
-            string text = _running ? Convert.ToString(e.Value) : "غير متصل";
+            string text = _running ? Convert.ToString(e.Value) : UiText.T("غير متصل");
             int textWidth = Math.Min(b.Width - 24, TextRenderer.MeasureText(text, e.CellStyle.Font, new Size(b.Width, b.Height), TextFormatFlags.NoPadding).Width);
             int groupWidth = textWidth + 18;
             int groupX = b.X + (b.Width - groupWidth) / 2;
@@ -127,13 +133,13 @@ namespace Masareefy.Views
         private void Toggle()
         {
             _running = !_running;
-            _toggle.Text = _running ? "إيقاف السيرفر" : "تشغيل السيرفر";
+            _toggle.Text = _running ? UiText.T("إيقاف السيرفر") : UiText.T("تشغيل السيرفر");
             _toggle.Fill = _running ? Theme.Danger : Theme.Primary;
             _toggle.HoverFill = _running ? Color.FromArgb(190, 50, 50) : Theme.PrimaryHover;
-            _status.Text = _running ? "السيرفر يعمل" : "السيرفر متوقف";
+            _status.Text = _running ? UiText.T("السيرفر يعمل") : UiText.T("السيرفر متوقف");
             _status.ForeColor = _running ? Theme.Success : Theme.Muted;
             _dot.Dot = _running ? Theme.Success : Theme.Gray; _dot.Invalidate();
-            _statusValue.Text = _running ? "يعمل" : "متوقف";
+            _statusValue.Text = _running ? UiText.T("يعمل") : UiText.T("متوقف");
             _statusValue.ForeColor = _running ? Theme.Success : Theme.Muted;
             if (_running) _uptime = TimeSpan.Zero;
             _uptimeValue.Text = Format(_uptime);
@@ -160,6 +166,7 @@ namespace Masareefy.Views
         private static Label LtrLabel(string text, float size, bool bold = false)
         {
             var label = Theme.Lbl(text, size, bold, Theme.Ink, Align.End);
+            label.Tag = "KeepLtr";
             label.RightToLeft = RightToLeft.No;
             label.TextAlign = ContentAlignment.MiddleRight;
             return label;

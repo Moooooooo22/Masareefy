@@ -11,6 +11,8 @@ namespace Masareefy.Forms
     /// <summary>نافذة إضافة أو تعديل مصروف.</summary>
     public class ExpenseDialog : Form
     {
+        protected override void Dispose(bool disposing) { if (disposing) _err.Dispose(); base.Dispose(disposing); }
+        protected override void OnLoad(EventArgs e) { UiText.Apply(this); base.OnLoad(e); }
         // المصروف اللي هيرجع للصفحة بعد الحفظ.
         public Expense Result { get; private set; }
 
@@ -24,7 +26,7 @@ namespace Masareefy.Forms
         public ExpenseDialog(Expense existing = null)
         {
             _editing = existing;
-            Text = existing == null ? "إضافة مصروف جديد" : "تعديل المصروف";
+            Text = existing == null ? UiText.T("إضافة مصروف جديد") : UiText.T("تعديل المصروف");
             ClientSize = new Size(440, 560);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false; MinimizeBox = false;
@@ -36,23 +38,23 @@ namespace Masareefy.Forms
 
             int y = 18;
             _txtAmount = new TextBox();
-            AddField("المبلغ (EGP)", _txtAmount, ref y, 28);
+            AddField(UiText.T("المبلغ (EGP)"), _txtAmount, ref y, 28);
 
             _cmbCategory = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
             foreach (var c in DatabaseService.GetCategories()) _cmbCategory.Items.Add(c.Name);
-            AddField("التصنيف", _cmbCategory, ref y, 28);
+            AddField(UiText.T("التصنيف"), _cmbCategory, ref y, 28);
 
             _dtp = new DateTimePicker { Format = DateTimePickerFormat.Custom, CustomFormat = "dd/MM/yyyy", Value = DateTime.Today };
-            AddField("التاريخ", _dtp, ref y, 28);
+            AddField(UiText.T("التاريخ"), _dtp, ref y, 28);
 
-            _txtDesc = new TextBox();
-            AddField("الوصف", _txtDesc, ref y, 28);
+            _txtDesc = new TextBox { MaxLength = 250 };
+            AddField(UiText.T("الوصف"), _txtDesc, ref y, 28);
 
-            _txtNotes = new TextBox { Multiline = true };
-            AddField("ملاحظات (اختياري)", _txtNotes, ref y, 70);
+            _txtNotes = new TextBox { Multiline = true, MaxLength = 1000 };
+            AddField(UiText.T("ملاحظات (اختياري)"), _txtNotes, ref y, 70);
 
-            var save = new RoundedButton { Text = "حفظ", Location = new Point(236, 488), Size = new Size(180, 46) };
-            var cancel = new RoundedButton { Text = "إلغاء", Location = new Point(24, 488), Size = new Size(190, 46), Fill = Color.White, HoverFill = Theme.Bg, TextColor = Theme.Ink, Stroke = Theme.Border };
+            var save = new RoundedButton { Text = UiText.T("حفظ"), Location = new Point(236, 488), Size = new Size(180, 46) };
+            var cancel = new RoundedButton { Text = UiText.T("إلغاء"), Location = new Point(24, 488), Size = new Size(190, 46), Fill = Color.White, HoverFill = Theme.Bg, TextColor = Theme.Ink, Stroke = Theme.Border };
             save.Click += (s, e) => Save();
             cancel.Click += (s, e) => { DialogResult = DialogResult.Cancel; Close(); };
             Controls.Add(save); Controls.Add(cancel);
@@ -66,7 +68,7 @@ namespace Masareefy.Forms
                 _txtDesc.Text = existing.Description;
                 _txtNotes.Text = existing.Notes;
             }
-            else _cmbCategory.SelectedIndex = 0;
+            else if (_cmbCategory.Items.Count > 0) _cmbCategory.SelectedIndex = 0;
         }
 
         // بيضيف عنوان وحقل وبيزود مكان الحقل اللي بعده.
@@ -88,9 +90,10 @@ namespace Masareefy.Forms
             _err.Clear();
             bool ok = true;
             decimal amount;
-            if (!decimal.TryParse(_txtAmount.Text, out amount) || amount <= 0) { _err.SetError(_txtAmount, "المبلغ لازم يكون رقم أكبر من صفر"); ok = false; }
-            if (_cmbCategory.SelectedIndex < 0) { _err.SetError(_cmbCategory, "اختار التصنيف"); ok = false; }
-            if (string.IsNullOrWhiteSpace(_txtDesc.Text)) { _err.SetError(_txtDesc, "اكتب وصف للمصروف"); ok = false; }
+            if (!decimal.TryParse(_txtAmount.Text, out amount) || amount <= 0) { _err.SetError(_txtAmount, UiText.T("المبلغ لازم يكون رقم أكبر من صفر")); ok = false; }
+            if (_cmbCategory.SelectedIndex < 0) { _err.SetError(_cmbCategory, UiText.T("اختار التصنيف")); ok = false; }
+            if (string.IsNullOrWhiteSpace(_txtDesc.Text)) { _err.SetError(_txtDesc, UiText.T("اكتب وصف للمصروف")); ok = false; }
+            if (amount > 9999999999999999.99m || decimal.Round(amount, 2) != amount) { _err.SetError(_txtAmount, UiText.IsArabic ? "استخدم رقمًا بمنزلتين عشريتين كحد أقصى." : "Use at most two decimal places."); ok = false; }
             if (!ok) return;
 
             Result = new Expense

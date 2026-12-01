@@ -71,8 +71,6 @@ namespace Masareefy.Controls
                 for (int i = 0; i < n; i++)
                 {
                     float cx = plot.Left + slot * i + slot / 2f;
-                    using (var b = new SolidBrush(Theme.Track))
-                        g.FillRectangle(b, cx - bw / 2f, plot.Top, bw, plot.Height);
                     float h = (float)(plot.Height * Values[i] / niceMax);
                     using (var b = new SolidBrush(BarColor))
                         g.FillRectangle(b, cx - bw / 2f, plot.Bottom - h, bw, h);

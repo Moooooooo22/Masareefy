@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Drawing;
 using System.Windows.Forms;
 using Masareefy.Controls;
@@ -9,16 +9,17 @@ namespace Masareefy.Forms
     /// <summary>شاشة إنشاء حساب جديد وإظهار كود الاستعادة.</summary>
     public class SignUpForm : Form
     {
+        protected override void OnLoad(EventArgs e) { UiText.Apply(this); base.OnLoad(e); }
         // بيانات الحساب ورسالة التحقق.
         private readonly TextBox _userName = new TextBox();
         private readonly TextBox _password = new TextBox();
         private readonly TextBox _confirmPassword = new TextBox();
-        private readonly Label _error = new Label();
+        private readonly Label _error = new Label { Tag = "LocalizeDynamic" };
 
         // بنجهز الحقول وأزرار إظهار كلمة المرور.
         public SignUpForm()
         {
-            Text = "إنشاء حساب جديد";
+            Text = UiText.T("إنشاء حساب جديد");
             ClientSize = new Size(480, 540);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
@@ -26,15 +27,15 @@ namespace Masareefy.Forms
             StartPosition = FormStartPosition.CenterParent;
             BackColor = Theme.Bg;
             Font = Theme.F(10);
-            RightToLeft = RightToLeft.Yes;
+            RightToLeft = UiText.Direction;
 
-            var title = Theme.Lbl("إنشاء حساب", 20, true, Theme.Ink, Align.Center);
+            var title = Theme.Lbl(UiText.T("إنشاء حساب"), 20, true, Theme.Ink, Align.Center);
             title.SetBounds(40, 28, 400, 50);
             Controls.Add(title);
 
-            AddField("اسم المستخدم", _userName, 100, false);
-            AddField("كلمة المرور (8 أحرف على الأقل)", _password, 190, true);
-            AddField("تأكيد كلمة المرور", _confirmPassword, 280, true);
+            AddField(UiText.T("اسم المستخدم"), _userName, 100, false);
+            AddField(UiText.T("كلمة المرور (8 أحرف على الأقل)"), _password, 190, true);
+            AddField(UiText.T("تأكيد كلمة المرور"), _confirmPassword, 280, true);
 
             _error.SetBounds(50, 365, 380, 32);
             _error.ForeColor = Theme.Danger;
@@ -42,7 +43,7 @@ namespace Masareefy.Forms
             _error.Visible = false;
             Controls.Add(_error);
 
-            var create = new RoundedButton { Text = "إنشاء الحساب" };
+            var create = new RoundedButton { Text = UiText.T("إنشاء الحساب") };
             create.SetBounds(50, 415, 380, 46);
             create.Click += (sender, args) => CreateAccount();
             Controls.Add(create);
@@ -57,7 +58,7 @@ namespace Masareefy.Forms
             Controls.Add(label);
             input.SetBounds(50, top + 28, password ? 330 : 380, 34);
             input.Font = Theme.F(11);
-            input.RightToLeft = RightToLeft.Yes;
+            input.RightToLeft = UiText.Direction;
             input.UseSystemPasswordChar = password;
             Controls.Add(input);
             if (password)
@@ -73,7 +74,7 @@ namespace Masareefy.Forms
         {
             if (_password.Text != _confirmPassword.Text)
             {
-                ShowError("كلمتا المرور غير متطابقتين.");
+                ShowError(UiText.T("كلمتا المرور غير متطابقتين."));
                 return;
             }
 
@@ -93,7 +94,7 @@ namespace Masareefy.Forms
             }
             catch (Exception)
             {
-                ShowError("تعذّر إنشاء الحساب في قاعدة البيانات.");
+                ShowError(UiText.T("تعذّر إنشاء الحساب في قاعدة البيانات."));
             }
         }
 
@@ -102,16 +103,16 @@ namespace Masareefy.Forms
         {
             using (var dialog = new Form())
             {
-                dialog.Text = "كود استعادة الحساب";
+                dialog.Text = UiText.T("كود استعادة الحساب");
                 dialog.ClientSize = new Size(440, 220);
                 dialog.FormBorderStyle = FormBorderStyle.FixedDialog;
                 dialog.MaximizeBox = false;
                 dialog.MinimizeBox = false;
                 dialog.StartPosition = FormStartPosition.CenterParent;
                 dialog.BackColor = Theme.Bg;
-                dialog.RightToLeft = RightToLeft.Yes;
+                dialog.RightToLeft = UiText.Direction;
 
-                var message = Theme.Lbl("احتفظ بهذا الكود؛ سيُطلب عند نسيان كلمة المرور.", 10, true, Theme.Ink, Align.Center);
+                var message = Theme.Lbl(UiText.T("احتفظ بهذا الكود؛ سيُطلب عند نسيان كلمة المرور."), 10, true, Theme.Ink, Align.Center);
                 message.SetBounds(20, 20, 400, 42);
                 dialog.Controls.Add(message);
 
@@ -120,23 +121,23 @@ namespace Masareefy.Forms
                 codeBox.RightToLeft = RightToLeft.No;
                 dialog.Controls.Add(codeBox);
 
-                var copy = new RoundedButton { Text = "نسخ الكود", Fill = Theme.Soft, HoverFill = Theme.Border, TextColor = Theme.Primary };
+                var copy = new RoundedButton { Text = UiText.T("نسخ الكود"), Fill = Theme.Soft, HoverFill = Theme.Border, TextColor = Theme.Primary };
                 copy.SetBounds(30, 135, 175, 42);
                 copy.Click += (sender, args) =>
                 {
                     try
                     {
                         Clipboard.SetText(code);
-                        MessageBox.Show(dialog, "تم نسخ كود الاستعادة.", dialog.Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        MessageBox.Show(dialog, UiText.T("تم نسخ كود الاستعادة."), dialog.Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
                     }
                     catch (Exception)
                     {
-                        MessageBox.Show(dialog, "تعذر النسخ. احتفظ بالكود الظاهر.", dialog.Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        MessageBox.Show(dialog, UiText.T("تعذر النسخ. احتفظ بالكود الظاهر."), dialog.Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     }
                 };
                 dialog.Controls.Add(copy);
 
-                var done = new RoundedButton { Text = "حفظت الكود" };
+                var done = new RoundedButton { Text = UiText.T("حفظت الكود") };
                 done.SetBounds(235, 135, 175, 42);
                 done.Click += (sender, args) => { dialog.DialogResult = DialogResult.OK; dialog.Close(); };
                 dialog.Controls.Add(done);

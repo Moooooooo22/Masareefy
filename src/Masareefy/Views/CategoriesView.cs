@@ -16,28 +16,27 @@ namespace Masareefy.Views
     {
         // الجدول اللي بيعرض بيانات التصنيفات.
         private readonly DataGridView _grid = new DataGridView();
-        private int _loadedVersion = -1;
 
         // بنجهز الجدول وزر الإضافة وأحداث الخلايا.
         public CategoriesView()
         {
-            var add = new RoundedButton { Text = "إضافة تصنيف جديد", Size = new Size(210, 44), Location = new Point(0, 8) };
+            var add = new RoundedButton { Text = UiText.T("إضافة تصنيف جديد"), Size = new Size(210, 44), Location = new Point(0, 8) };
             add.Click += (s, e) => AddCategory();
             var addWrap = new Panel { Width = 210, BackColor = Color.Transparent };
             addWrap.Controls.Add(add);
-            var header = Theme.Header("إدارة التصنيفات", addWrap);
+            var header = Theme.Header(UiText.T("إدارة التصنيفات"), addWrap);
 
             var body = new Panel { Padding = new Padding(28, 4, 28, 24), BackColor = Color.Transparent };
             var card = new RoundedPanel { Padding = new Padding(16) };
             body.Controls.Add(card); card.Dock = DockStyle.Fill;
 
             Theme.StyleGrid(_grid);
-            AddCol("actions", "إجراءات", 14);
-            AddCol("pct", "النسبة", 22);
-            AddCol("spent", "المصروف الحالي", 13);
-            AddCol("budget", "الميزانية الشهرية (EGP)", 17);
-            AddCol("color", "اللون", 9);
-            AddCol("name", "اسم التصنيف", 19);
+            AddCol("actions", UiText.T("إجراءات"), 14);
+            AddCol("pct", UiText.T("النسبة"), 22);
+            AddCol("spent", UiText.T("المصروف الحالي"), 13);
+            AddCol("budget", UiText.T("الميزانية الشهرية (EGP)"), 17);
+            AddCol("color", UiText.T("اللون"), 9);
+            AddCol("name", UiText.T("اسم التصنيف"), 19);
             AddCol("id", "#", 6);
             _grid.CellPainting += Grid_CellPainting;
             _grid.CellMouseClick += Grid_CellMouseClick;
@@ -53,7 +52,8 @@ namespace Masareefy.Views
         private void AddCol(string name, string header, float weight)
         {
             var c = new DataGridViewTextBoxColumn { Name = name, HeaderText = header, FillWeight = weight, SortMode = DataGridViewColumnSortMode.NotSortable };
-            _grid.Columns.Add(c);
+            c.MinimumWidth = name == "id" ? 40 : name == "color" ? 55 : name == "name" ? 120 : 100;
+            _grid.Columns.Add(c); c.DisplayIndex = 0;
         }
 
         // بيحمل التصنيفات الحالية في الجدول.
@@ -62,10 +62,9 @@ namespace Masareefy.Views
             _grid.Rows.Clear();
             foreach (var c in DatabaseService.GetCategories())
             {
-                int i = _grid.Rows.Add("", c.Percent, c.Spent.ToString("N0"), c.MonthlyBudget.ToString("N0"), "", c.Name, c.Id);
+                int i = _grid.Rows.Add("", c.Percent, c.Spent.ToString("N2"), c.MonthlyBudget.ToString("N2"), "", c.Name, c.Id);
                 _grid.Rows[i].Tag = c;
             }
-            _loadedVersion = DateTime.Now.Millisecond;
         }
 
         public void RefreshData()
@@ -76,7 +75,7 @@ namespace Masareefy.Views
         // بيرسم لون التصنيف وشريط نسبة الميزانية.
         private void Grid_CellPainting(object sender, DataGridViewCellPaintingEventArgs e)
         {
-            if (e.RowIndex < 0) return;
+            if (e.RowIndex < 0 || e.ColumnIndex < 0) return;
             string col = _grid.Columns[e.ColumnIndex].Name;
             var cat = _grid.Rows[e.RowIndex].Tag as Category;
             if (col == "actions") { ActionCell.Paint(e); return; }
@@ -121,7 +120,7 @@ namespace Masareefy.Views
         // بيعرف إذا الضغط كان على زر تعديل أو حذف.
         private string HitAction(DataGridViewCellMouseEventArgs e)
         {
-            if (e.RowIndex < 0 || _grid.Columns[e.ColumnIndex].Name != "actions") return null;
+            if (e.RowIndex < 0 || e.ColumnIndex < 0 || _grid.Columns[e.ColumnIndex].Name != "actions") return null;
             var cell = _grid.GetCellDisplayRectangle(e.ColumnIndex, e.RowIndex, false);
             return ActionCell.HitTest(cell, new Point(cell.X + e.X, cell.Y + e.Y));
         }
@@ -144,7 +143,7 @@ namespace Masareefy.Views
                 if (dlg.ShowDialog(FindForm()) != DialogResult.OK) return;
                 var r = dlg.Result;
                 try { DatabaseService.AddCategory(r); LoadData(); }
-                catch (SqlException exception) { MessageBox.Show("تعذر إضافة التصنيف:\n" + exception.Message); }
+                catch (SqlException exception) { MessageBox.Show(UiText.T("تعذر إضافة التصنيف:\n") + exception.Message); }
             }
         }
 
@@ -157,7 +156,7 @@ namespace Masareefy.Views
                 var r = dlg.Result;
                 r.Id = c.Id;
                 try { DatabaseService.UpdateCategory(r); LoadData(); }
-                catch (SqlException exception) { MessageBox.Show("تعذر تعديل التصنيف:\n" + exception.Message); }
+                catch (SqlException exception) { MessageBox.Show(UiText.T("تعذر تعديل التصنيف:\n") + exception.Message); }
             }
         }
 
@@ -165,12 +164,12 @@ namespace Masareefy.Views
         private void DeleteCategory(Category c)
         {
             // ماينفعش نحذف تصنيف لسه مربوط بمصاريف.
-            var answer = MessageBox.Show("متأكد إنك عايز تحذف التصنيف ده؟\n" + c.Name, "حذف تصنيف",
+            var answer = MessageBox.Show(UiText.T("متأكد إنك عايز تحذف التصنيف ده؟\n") + c.Name, UiText.T("حذف تصنيف"),
                 MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2,
                 MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign);
             if (answer != DialogResult.Yes) return;
             try { DatabaseService.DeleteCategory(c.Id); LoadData(); }
-            catch (SqlException exception) { MessageBox.Show("مينفعش تحذف تصنيف عليه مصاريف أو حدث خطأ:\n" + exception.Message); }
+            catch (SqlException exception) { MessageBox.Show(UiText.T("مينفعش تحذف تصنيف عليه مصاريف أو حدث خطأ:\n") + exception.Message); }
         }
     }
 }

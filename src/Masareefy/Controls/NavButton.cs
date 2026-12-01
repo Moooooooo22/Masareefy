@@ -21,7 +21,7 @@ namespace Masareefy.Controls
             FlatAppearance.BorderSize = 0;
             UseVisualStyleBackColor = false;
             Cursor = Cursors.Hand;
-            RightToLeft = RightToLeft.Yes;
+            RightToLeft = UiText.Direction;
             Font = Theme.F(11f);
         }
 
@@ -39,10 +39,10 @@ namespace Masareefy.Controls
                 using (var b = new SolidBrush(Selected ? Theme.SidebarActive : Theme.SidebarHover))
                     g.FillPath(b, path);
             }
-            IconPainter.Draw(g, Icon, new Rectangle(16, (Height - 22) / 2, 22, 22), Color.White);
+            IconPainter.Draw(g, Icon, new Rectangle(UiText.IsArabic ? Width - 38 : 16, (Height - 22) / 2, 22, 22), Color.White);
             using (var f = Theme.F(11f, Selected))
-                TextRenderer.DrawText(g, Text, f, new Rectangle(50, 0, Width - 56, Height), Color.White,
-                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.RightToLeft | TextFormatFlags.WordBreak);
+                TextRenderer.DrawText(g, Text, f, new Rectangle(UiText.IsArabic ? 6 : 50, 0, Width - 56, Height), Color.White,
+                    (UiText.IsArabic ? TextFormatFlags.Right | TextFormatFlags.RightToLeft : TextFormatFlags.Left) | TextFormatFlags.VerticalCenter | TextFormatFlags.WordBreak);
         }
     }
 }
