@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
 using System.Security.Cryptography;
 using Microsoft.Data.Sqlite;
 
@@ -38,7 +39,8 @@ namespace Masareefy.Helpers
             using (var connection = OpenConnection())
             using (var command = connection.CreateCommand())
             {
-                command.CommandText = "INSERT INTO Users (UserName, PasswordSalt, PasswordHash, RecoverySalt, RecoveryHash, RecoveryProtected) VALUES ($name, $passwordSalt, $passwordHash, $recoverySalt, $recoveryHash, $protected);";
+                command.CommandText = "INSERT INTO Users (UserName, PasswordSalt, PasswordHash, RecoverySalt, RecoveryHash, RecoveryProtected, UserId) VALUES ($name, $passwordSalt, $passwordHash, $recoverySalt, $recoveryHash, $protected, $userId);";
+                command.Parameters.AddWithValue("$userId", Guid.NewGuid().ToString("D"));
                 command.Parameters.AddWithValue("$protected", Protect(recoveryCode));
                 command.Parameters.AddWithValue("$name", userName);
                 command.Parameters.AddWithValue("$passwordSalt", Convert.ToBase64String(passwordSalt));
@@ -57,6 +59,46 @@ namespace Masareefy.Helpers
                     return false;
                 }
             }
+        }
+
+        public sealed class AccountIdentity
+        {
+            public Guid UserId { get; set; }
+            public string UserName { get; set; }
+        }
+
+        public static List<AccountIdentity> GetAccountIdentities()
+        {
+            var accounts = new List<AccountIdentity>();
+            using (var connection = OpenConnection())
+            using (var command = connection.CreateCommand())
+            {
+                command.CommandText = "SELECT UserId, UserName FROM Users ORDER BY UserName;";
+                using (var reader = command.ExecuteReader())
+                    while (reader.Read()) accounts.Add(new AccountIdentity { UserId = Guid.Parse(reader.GetString(0)), UserName = reader.GetString(1) });
+            }
+            return accounts;
+        }
+
+        public static bool SignIn(string userName, string password)
+        {
+            Session.Clear();
+            if (!VerifyCredentials(userName, password)) return false;
+            AccountIdentity account;
+            using (var connection = OpenConnection())
+            using (var command = connection.CreateCommand())
+            {
+                command.CommandText = "SELECT UserId, UserName FROM Users WHERE UserName=$name COLLATE NOCASE";
+                command.Parameters.AddWithValue("$name", userName.Trim());
+                using (var reader = command.ExecuteReader())
+                {
+                    if (!reader.Read()) return false;
+                    account = new AccountIdentity { UserId = Guid.Parse(reader.GetString(0)), UserName = reader.GetString(1) };
+                }
+            }
+            DatabaseService.EnsureAccount(account);
+            Session.Start(account.UserId, account.UserName, GetRecoveryCode(account.UserName));
+            return true;
         }
 
         public static bool VerifyCredentials(string userName, string password)
@@ -127,22 +169,53 @@ namespace Masareefy.Helpers
         {
             Directory.CreateDirectory(Path.GetDirectoryName(DatabasePath));
             var connection = new SqliteConnection("Data Source=" + DatabasePath);
-            connection.Open();
-            using (var command = connection.CreateCommand())
+            try
             {
-                command.CommandText = "CREATE TABLE IF NOT EXISTS Users (UserName TEXT NOT NULL COLLATE NOCASE PRIMARY KEY, PasswordSalt TEXT NOT NULL, PasswordHash TEXT NOT NULL, RecoverySalt TEXT NOT NULL, RecoveryHash TEXT NOT NULL);";
-                command.ExecuteNonQuery();
-            }
-            using (var schema = connection.CreateCommand())
-            {
-                schema.CommandText = "SELECT COUNT(*) FROM pragma_table_info('Users') WHERE name='RecoveryProtected';";
-                if (Convert.ToInt32(schema.ExecuteScalar()) == 0)
+                connection.Open();
+                using (var command = connection.CreateCommand())
                 {
-                    schema.CommandText = "ALTER TABLE Users ADD COLUMN RecoveryProtected TEXT NULL;";
-                    schema.ExecuteNonQuery();
+                    command.CommandText = "CREATE TABLE IF NOT EXISTS Users (UserName TEXT NOT NULL COLLATE NOCASE PRIMARY KEY, PasswordSalt TEXT NOT NULL, PasswordHash TEXT NOT NULL, RecoverySalt TEXT NOT NULL, RecoveryHash TEXT NOT NULL, RecoveryProtected TEXT NULL, UserId TEXT NOT NULL UNIQUE);";
+                    command.ExecuteNonQuery();
                 }
+                using (var identitySchema = connection.CreateCommand())
+                {
+                    identitySchema.CommandText = "SELECT COUNT(*) FROM pragma_table_info('Users') WHERE name='UserId';";
+                    if (Convert.ToInt32(identitySchema.ExecuteScalar()) == 0)
+                    {
+                        using (var backup = new SqliteConnection("Data Source=" + LocalBackup.NewPath("accounts-before-isolation", ".db")))
+                        { backup.Open(); connection.BackupDatabase(backup); }
+                        using (var transaction = connection.BeginTransaction())
+                        {
+                            identitySchema.Transaction = transaction;
+                            identitySchema.CommandText = "ALTER TABLE Users ADD COLUMN UserId TEXT NULL;";
+                            identitySchema.ExecuteNonQuery();
+                            var names = new List<string>();
+                            identitySchema.CommandText = "SELECT UserName FROM Users;";
+                            using (var reader = identitySchema.ExecuteReader()) while (reader.Read()) names.Add(reader.GetString(0));
+                            foreach (var name in names)
+                            {
+                                identitySchema.CommandText = "UPDATE Users SET UserId=$id WHERE UserName=$name";
+                                identitySchema.Parameters.Clear();
+                                identitySchema.Parameters.AddWithValue("$id", Guid.NewGuid().ToString("D"));
+                                identitySchema.Parameters.AddWithValue("$name", name); identitySchema.ExecuteNonQuery();
+                            }
+                            identitySchema.CommandText = "CREATE UNIQUE INDEX IX_Users_UserId ON Users(UserId);";
+                            identitySchema.Parameters.Clear(); identitySchema.ExecuteNonQuery(); transaction.Commit();
+                        }
+                    }
+                }
+                using (var schema = connection.CreateCommand())
+                {
+                    schema.CommandText = "SELECT COUNT(*) FROM pragma_table_info('Users') WHERE name='RecoveryProtected';";
+                    if (Convert.ToInt32(schema.ExecuteScalar()) == 0)
+                    {
+                        schema.CommandText = "ALTER TABLE Users ADD COLUMN RecoveryProtected TEXT NULL;";
+                        schema.ExecuteNonQuery();
+                    }
+                }
+                return connection;
             }
-            return connection;
+            catch { connection.Dispose(); throw; }
         }
 
         public static string GetRecoveryCode(string userName)

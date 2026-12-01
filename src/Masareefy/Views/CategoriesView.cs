@@ -135,7 +135,7 @@ namespace Masareefy.Views
                 if (dlg.ShowDialog(FindForm()) != DialogResult.OK) return;
                 var r = dlg.Result;
                 try { DatabaseService.AddCategory(r); LoadData(); }
-                catch (SqlException exception) { MessageBox.Show(UiText.T("تعذر إضافة التصنيف:\n") + exception.Message); }
+                catch (Exception exception) when (exception is SqlException || exception is InvalidOperationException || exception is ArgumentException) { MessageBox.Show(UiText.T("تعذر إضافة التصنيف:\n") + exception.Message); }
             }
         }
 
@@ -147,7 +147,7 @@ namespace Masareefy.Views
                 var r = dlg.Result;
                 r.Id = c.Id;
                 try { DatabaseService.UpdateCategory(r); LoadData(); }
-                catch (SqlException exception) { MessageBox.Show(UiText.T("تعذر تعديل التصنيف:\n") + exception.Message); }
+                catch (Exception exception) when (exception is SqlException || exception is InvalidOperationException || exception is ArgumentException) { MessageBox.Show(UiText.T("تعذر تعديل التصنيف:\n") + exception.Message); }
             }
         }
 
@@ -158,7 +158,7 @@ namespace Masareefy.Views
                 MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign);
             if (answer != DialogResult.Yes) return;
             try { DatabaseService.DeleteCategory(c.Id); LoadData(); }
-            catch (SqlException exception) { MessageBox.Show(UiText.T("مينفعش تحذف تصنيف عليه مصاريف أو حدث خطأ:\n") + exception.Message); }
+            catch (Exception exception) when (exception is SqlException || exception is InvalidOperationException || exception is ArgumentException) { MessageBox.Show(UiText.T("مينفعش تحذف تصنيف عليه مصاريف أو حدث خطأ:\n") + exception.Message); }
         }
     }
 }

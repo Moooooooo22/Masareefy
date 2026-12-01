@@ -10,6 +10,8 @@ EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Database", "Database", "{95C73607-F359-43A1-B022-74365C04D52C}"
 	ProjectSection(SolutionItems) = preProject
 		database\Schema.sql = database\Schema.sql
+		database\AccountIsolation.sql = database\AccountIsolation.sql
+		database\AssignLegacyOwner.sql = database\AssignLegacyOwner.sql
 		database\MasareefyDb.sql = database\MasareefyDb.sql
 		database\Users.SQLite.sql = database\Users.SQLite.sql
 		database\StudyQueries.sql = database\StudyQueries.sql

@@ -19,6 +19,7 @@ namespace Masareefy.Forms
 
         public MainForm()
         {
+            Session.RequireUserId();
             Text = UiText.T("Masareefy - مصاريفي");
             AutoScaleMode = AutoScaleMode.Dpi;
             ClientSize = new Size(1280, 760);
