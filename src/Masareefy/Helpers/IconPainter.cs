@@ -3,10 +3,8 @@ using System.Drawing.Drawing2D;
 
 namespace Masareefy.Helpers
 {
-    /// <summary>بيرسم الأيقونات بخطوط GDI+ جوه مساحة 22×22.</summary>
     public static class IconPainter
     {
-        // المفتاح بيحدد شكل الأيقونة ومكان الرسم.
         public static void Draw(Graphics g, string key, Rectangle r, Color c)
         {
             g.SmoothingMode = SmoothingMode.AntiAlias;

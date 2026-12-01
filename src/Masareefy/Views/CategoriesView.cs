@@ -11,13 +11,11 @@ using Masareefy.Models;
 
 namespace Masareefy.Views
 {
-    /// <summary>صفحة التصنيفات: الاسم واللون والميزانية ونسبة الصرف.</summary>
+    /// <summary>إدارة التصنيفات والميزانيات الشهرية ومعدلات الاستخدام.</summary>
     public class CategoriesView : BaseView
     {
-        // الجدول اللي بيعرض بيانات التصنيفات.
         private readonly DataGridView _grid = new DataGridView();
 
-        // بنجهز الجدول وزر الإضافة وأحداث الخلايا.
         public CategoriesView()
         {
             var add = new RoundedButton { Text = UiText.T("إضافة تصنيف جديد"), Size = new Size(210, 44), Location = new Point(0, 8) };
@@ -48,7 +46,6 @@ namespace Masareefy.Views
             LoadData();
         }
 
-        // بيضيف عمود بالعنوان والمساحة المناسبة.
         private void AddCol(string name, string header, float weight)
         {
             var c = new DataGridViewTextBoxColumn { Name = name, HeaderText = header, FillWeight = weight, SortMode = DataGridViewColumnSortMode.NotSortable };
@@ -56,7 +53,6 @@ namespace Masareefy.Views
             _grid.Columns.Add(c); c.DisplayIndex = 0;
         }
 
-        // بيحمل التصنيفات الحالية في الجدول.
         private void LoadData()
         {
             _grid.Rows.Clear();
@@ -72,7 +68,6 @@ namespace Masareefy.Views
             LoadData();
         }
 
-        // بيرسم لون التصنيف وشريط نسبة الميزانية.
         private void Grid_CellPainting(object sender, DataGridViewCellPaintingEventArgs e)
         {
             if (e.RowIndex < 0 || e.ColumnIndex < 0) return;
@@ -117,7 +112,6 @@ namespace Masareefy.Views
             }
         }
 
-        // بيعرف إذا الضغط كان على زر تعديل أو حذف.
         private string HitAction(DataGridViewCellMouseEventArgs e)
         {
             if (e.RowIndex < 0 || e.ColumnIndex < 0 || _grid.Columns[e.ColumnIndex].Name != "actions") return null;
@@ -125,7 +119,6 @@ namespace Masareefy.Views
             return ActionCell.HitTest(cell, new Point(cell.X + e.X, cell.Y + e.Y));
         }
 
-        // بينفذ الزر اللي اتضغط عليه في الصف.
         private void Grid_CellMouseClick(object sender, DataGridViewCellMouseEventArgs e)
         {
             string action = HitAction(e);
@@ -135,7 +128,6 @@ namespace Masareefy.Views
             if (action == "edit") EditCategory(cat); else DeleteCategory(cat);
         }
 
-        // بيضيف تصنيف جديد للبيانات التجريبية.
         private void AddCategory()
         {
             using (var dlg = new CategoryDialog())
@@ -147,7 +139,6 @@ namespace Masareefy.Views
             }
         }
 
-        // بيعدل التصنيف وبيحدّث اسمه في المصاريف المرتبطة.
         private void EditCategory(Category c)
         {
             using (var dlg = new CategoryDialog(c))
@@ -160,10 +151,8 @@ namespace Masareefy.Views
             }
         }
 
-        // بيمنع حذف تصنيف مستخدم، وبعدها يطلب تأكيد الحذف.
         private void DeleteCategory(Category c)
         {
-            // ماينفعش نحذف تصنيف لسه مربوط بمصاريف.
             var answer = MessageBox.Show(UiText.T("متأكد إنك عايز تحذف التصنيف ده؟\n") + c.Name, UiText.T("حذف تصنيف"),
                 MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2,
                 MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign);

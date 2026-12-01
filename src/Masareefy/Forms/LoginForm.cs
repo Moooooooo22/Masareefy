@@ -6,16 +6,14 @@ using Masareefy.Helpers;
 
 namespace Masareefy.Forms
 {
-    /// <summary>شاشة الدخول ومنها بنوصل للتسجيل واستعادة كلمة المرور.</summary>
+    /// <summary>تسجيل الدخول واختيار اللغة والوصول إلى إنشاء الحساب والاستعادة.</summary>
     public class LoginForm : Form
     {
         protected override void OnLoad(EventArgs e) { UiText.Apply(this); base.OnLoad(e); }
-        // حقول الدخول ورسالة الخطأ.
         private readonly TextBox _userName = new TextBox();
         private readonly TextBox _password = new TextBox();
         private readonly Label _error = new Label { Tag = "LocalizeDynamic" };
 
-        // بنجهز شاشة الدخول وأزرار التنقل للشاشات التانية.
         public LoginForm()
         {
             Text = UiText.T("Masareefy - تسجيل الدخول");
@@ -96,7 +94,6 @@ namespace Masareefy.Forms
             };
         }
 
-        // بيتأكد من الحساب ويحفظ اسمه في الجلسة.
         private void Login()
         {
             var name = _userName.Text.Trim();

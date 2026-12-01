@@ -8,17 +8,15 @@ using Masareefy.Views;
 
 namespace Masareefy.Forms
 {
-    /// <summary>النافذة الأساسية: قائمة جانبية ومحتوى الشاشة المختارة.</summary>
+    /// <summary>النافذة الرئيسية وإدارة التنقل بين الصفحات والجلسة.</summary>
     public class MainForm : Form
     {
         protected override void OnLoad(EventArgs e) { UiText.Apply(this); base.OnLoad(e); }
-        // مساحة الصفحات، وقاموس الشاشات وأزرار القائمة.
         private readonly Panel _content = new Panel();
         private readonly Dictionary<string, UserControl> _views = new Dictionary<string, UserControl>();
         private readonly List<NavButton> _navButtons = new List<NavButton>();
         private UserControl _activeView;
 
-        // بنجهز القائمة ونفتح شاشة الهوم.
         public MainForm()
         {
             Text = UiText.T("Masareefy - مصاريفي");
@@ -28,12 +26,12 @@ namespace Masareefy.Forms
             StartPosition = FormStartPosition.CenterScreen;
             BackColor = Theme.Bg;
             Font = Theme.F(10);
-            RightToLeft = UiText.Direction; // الواجهة كلها ماشية من اليمين للشمال.
+            RightToLeft = UiText.Direction;
 
             BuildSidebar();
 
             _content.BackColor = Theme.Bg;
-            Controls.Add(_content);          // مساحة المحتوى تتمدد قبل القائمة.
+            Controls.Add(_content);
             _content.Dock = DockStyle.Fill;
             Controls.Add(_sidebar);
             _sidebar.Dock = UiText.IsArabic ? DockStyle.Right : DockStyle.Left;
@@ -94,7 +92,6 @@ namespace Masareefy.Forms
         {
             _sidebar = new Panel { Width = 232, BackColor = Theme.Sidebar };
 
-            // شعار التطبيق في أعلى القائمة.
             var logo = new IconBox { Icon = "wallet-big", IconColor = Color.White, CircleFill = Theme.SidebarActive, Size = new Size(46, 46), Location = new Point(16, 26) };
             var brand = Theme.Lbl("Masareefy", 15, true, Color.White, Align.End);
             brand.Tag = "KeepLtr";
@@ -112,7 +109,6 @@ namespace Masareefy.Forms
             AddNav("server", UiText.T("السيرفر"), "server", 4);
         }
 
-        // بيضيف زر للشاشة المطلوبة.
         private void AddNav(string key, string text, string icon, int index)
         {
             var b = new NavButton
@@ -129,7 +125,6 @@ namespace Masareefy.Forms
             _sidebar.Controls.Add(b);
         }
 
-        /// <summary>بيبدل الشاشة اللي ظاهرة في مساحة المحتوى.</summary>
         public void Navigate(string key)
         {
             UserControl view;

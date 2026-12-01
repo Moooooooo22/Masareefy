@@ -6,18 +6,16 @@ using Masareefy.Helpers;
 
 namespace Masareefy.Forms
 {
-    /// <summary>شاشة تغيير كلمة المرور باستخدام كود الاستعادة.</summary>
+    /// <summary>إعادة تعيين كلمة المرور بعد التحقق من رمز الاستعادة.</summary>
     public class ForgotPasswordForm : Form
     {
         protected override void OnLoad(EventArgs e) { UiText.Apply(this); base.OnLoad(e); }
-        // بيانات الحساب والكود وكلمة المرور الجديدة.
         private readonly TextBox _userName = new TextBox();
         private readonly TextBox _recoveryCode = new TextBox();
         private readonly TextBox _newPassword = new TextBox();
         private readonly TextBox _confirmPassword = new TextBox();
         private readonly Label _error = new Label { Tag = "LocalizeDynamic" };
 
-        // بنجهز حقول الاستعادة والتأكيد.
         public ForgotPasswordForm()
         {
             Text = UiText.T("استعادة كلمة المرور");
@@ -52,7 +50,6 @@ namespace Masareefy.Forms
             AcceptButton = reset;
         }
 
-        // بيضيف حقل، ومعاه زر عين لو الحقل كلمة مرور.
         private void AddField(string labelText, TextBox input, int top, bool password)
         {
             var label = Theme.Lbl(labelText, 10, true);
@@ -71,7 +68,6 @@ namespace Masareefy.Forms
             }
         }
 
-        // بيتأكد من تطابق التأكيد وبعدين يطلب تغيير كلمة المرور.
         private void ResetPassword()
         {
             if (_newPassword.Text != _confirmPassword.Text)
@@ -99,7 +95,6 @@ namespace Masareefy.Forms
             }
         }
 
-        // بيعرض رسالة الخطأ تحت الحقول.
         private void ShowError(string message)
         {
             _error.Text = message;
