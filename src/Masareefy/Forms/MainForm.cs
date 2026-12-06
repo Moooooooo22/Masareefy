@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Windows.Forms;
@@ -16,6 +16,7 @@ namespace Masareefy.Forms
         private readonly Dictionary<string, UserControl> _views = new Dictionary<string, UserControl>();
         private readonly List<NavButton> _navButtons = new List<NavButton>();
         private UserControl _activeView;
+        private bool _closing;
 
         public MainForm()
         {
@@ -38,6 +39,17 @@ namespace Masareefy.Forms
             _sidebar.Dock = UiText.IsArabic ? DockStyle.Right : DockStyle.Left;
             BuildStatusBar();
 
+            FormClosing += async (s, e) =>
+            {
+                if (_closing) return;
+                e.Cancel = true; _closing = true; Enabled = false;
+                foreach (var view in _views.Values)
+                {
+                    if (view is ExpensesView expenses) await expenses.CancelExportAsync();
+                    if (view is ServerView server) await server.ShutdownAsync();
+                }
+                Close();
+            };
             Navigate("dashboard");
             WindowState = FormWindowState.Maximized;
         }
@@ -70,7 +82,7 @@ namespace Masareefy.Forms
             {
                 if (MessageBox.Show(UiText.T("الكود الجديد يلغي القديم. متابعة؟"), "Masareefy", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
                 try { Session.RecoveryCode = UserAccountStore.RegenerateRecoveryCode(Session.UserName); }
-                catch (Exception ex) { MessageBox.Show(ex.Message); }
+                catch (Exception ex) { ErrorLog.Write("MainForm", ex); MessageBox.Show(ex.Message); }
             });
             var reset = new ToolStripButton(UiText.T("تغيير كلمة المرور"));
             reset.Click += (s, e) => { using (var form = new ForgotPasswordForm()) form.ShowDialog(this); };

@@ -24,6 +24,24 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Documentation", "Documentat
 		ARCH_EXPLAIN.md = ARCH_EXPLAIN.md
 		docs\DATABASE.md = docs\DATABASE.md
 		docs\VALIDATION.md = docs\VALIDATION.md
+		docs\PHASE3.md = docs\PHASE3.md
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Multithreading", "Multithreading", "{A94D1775-6E61-4B0E-A001-000000000011}"
+	ProjectSection(SolutionItems) = preProject
+		src\Masareefy\Multithreading\CsvExportService.cs = src\Masareefy\Multithreading\CsvExportService.cs
+		src\Masareefy\Multithreading\UiDispatch.cs = src\Masareefy\Multithreading\UiDispatch.cs
+		src\Masareefy\Views\ExpensesView.cs = src\Masareefy\Views\ExpensesView.cs
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Networking", "Networking", "{A94D1775-6E61-4B0E-A001-000000000012}"
+	ProjectSection(SolutionItems) = preProject
+		src\Masareefy\Networking\LineConnection.cs = src\Masareefy\Networking\LineConnection.cs
+		src\Masareefy\Networking\ExpenseNotificationServer.cs = src\Masareefy\Networking\ExpenseNotificationServer.cs
+		src\Masareefy\Networking\ExpenseNotificationClient.cs = src\Masareefy\Networking\ExpenseNotificationClient.cs
+		src\Masareefy\Networking\AppNetwork.cs = src\Masareefy\Networking\AppNetwork.cs
+		src\Masareefy\Networking\NetworkClientForm.cs = src\Masareefy\Networking\NetworkClientForm.cs
+		src\Masareefy\Views\ServerView.cs = src\Masareefy\Views\ServerView.cs
 	EndProjectSection
 EndProject
 Global

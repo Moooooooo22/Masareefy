@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Windows.Forms;
 using Masareefy.Forms;
 using Masareefy.Helpers;
@@ -19,7 +19,7 @@ namespace Masareefy
                 DatabaseService.Initialize();
             }
             catch (Exception exception)
-            {
+            { ErrorLog.Write("Program", exception);
                 MessageBox.Show(UiText.T("تعذر تجهيز قاعدة بيانات المصاريف:\n") + exception.Message, "Masareefy", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
             }

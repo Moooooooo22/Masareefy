@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Windows.Forms;
 using Masareefy.Controls;
@@ -89,8 +89,8 @@ namespace Masareefy.Forms
                 DialogResult = DialogResult.OK;
                 Close();
             }
-            catch (Exception)
-            {
+            catch (Exception error)
+            { ErrorLog.Write("ForgotPasswordForm", error);
                 ShowError(UiText.T("تعذّر تحديث كلمة المرور في قاعدة البيانات."));
             }
         }

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Windows.Forms;
 using Masareefy.Controls;
@@ -116,8 +116,8 @@ namespace Masareefy.Forms
                 DialogResult = DialogResult.OK;
                 Close();
             }
-            catch (Exception)
-            {
+            catch (Exception error)
+            { ErrorLog.Write("LoginForm", error);
                 _error.Text = UiText.T("تعذّر الوصول إلى قاعدة الحسابات.");
                 _error.Visible = true;
             }

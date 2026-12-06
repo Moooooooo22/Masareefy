@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Drawing;
 using System.Windows.Forms;
 using Masareefy.Controls;
@@ -88,8 +88,8 @@ namespace Masareefy.Forms
                 DialogResult = DialogResult.OK;
                 Close();
             }
-            catch (Exception)
-            {
+            catch (Exception error)
+            { ErrorLog.Write("SignUpForm", error);
                 ShowError(UiText.T("تعذّر إنشاء الحساب في قاعدة البيانات."));
             }
         }
@@ -125,8 +125,8 @@ namespace Masareefy.Forms
                         Clipboard.SetText(code);
                         MessageBox.Show(dialog, UiText.T("تم نسخ كود الاستعادة."), dialog.Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
                     }
-                    catch (Exception)
-                    {
+                    catch (Exception error)
+                    { ErrorLog.Write("SignUpForm", error);
                         MessageBox.Show(dialog, UiText.T("تعذر النسخ. احتفظ بالكود الظاهر."), dialog.Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     }
                 };

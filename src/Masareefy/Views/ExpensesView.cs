@@ -1,9 +1,13 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Linq;
 using System.Windows.Forms;
+using System.Threading;
+using System.Threading.Tasks;
+using Masareefy.Multithreading;
+using Masareefy.Networking;
 using Microsoft.Data.SqlClient;
 using Masareefy.Controls;
 using Masareefy.Forms;
@@ -23,6 +27,12 @@ namespace Masareefy.Views
         private readonly Label _summary;
         private List<Expense> _filtered = new List<Expense>();
         private bool _loading;
+        private CancellationTokenSource _exportCts;
+        private Task _exportTask;
+        private readonly ProgressBar _progress = new ProgressBar { Width = 135, Height = 28 };
+        private readonly Button _cancelExport = new Button { AutoSize = true, Enabled = false };
+        private readonly Label _exportStatus = new Label { AutoSize = true };
+        private static string T(string ar, string en) => UiText.IsArabic ? ar : en;
         private readonly System.Collections.Generic.Dictionary<string, Color> _categoryColors = new System.Collections.Generic.Dictionary<string, Color>();
 
         public ExpensesView()
@@ -64,13 +74,50 @@ namespace Masareefy.Views
             }
             filters.Controls.Add(flow); flow.Dock = DockStyle.Fill;
 
-            var footer = new Panel { Height = 58, BackColor = Color.Transparent, Padding = new Padding(0, 10, 0, 0) };
-            var export = new RoundedButton { Text = UiText.T("تصدير إلى CSV"), Width = 180 };
-            export.Click += (s, e) => MessageBox.Show(UiText.T("تصدير CSV (في الخلفية) هيتعمل في خطوة الـ Threading."), "Masareefy",
-                MessageBoxButtons.OK, MessageBoxIcon.Information, MessageBoxDefaultButton.Button1, MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign);
+            var footer = new FlowLayoutPanel { Height = 88, BackColor = Color.Transparent, AutoScroll = true,
+                FlowDirection = UiText.IsArabic ? FlowDirection.RightToLeft : FlowDirection.LeftToRight, Padding = new Padding(0, 10, 0, 0) };
+            var export = new RoundedButton { Text = UiText.T("تصدير إلى CSV"), Width = 170 };
+            _cancelExport.Text = T("إلغاء التصدير", "Cancel export");
+            _cancelExport.Click += (s, e) => _exportCts?.Cancel();
+            export.Click += async (s, e) =>
+            {
+                if (_exportCts != null) return;
+                using var dialog = new SaveFileDialog { Filter = "CSV (*.csv)|*.csv", FileName = "Masareefy-Expenses.csv" };
+                if (dialog.ShowDialog(FindForm()) != DialogResult.OK) return;
+                // Copy on the UI thread: CRUD/filter changes cannot race with the worker.
+                var snapshot = _filtered.Select(x => new Expense { Id = x.Id, Date = x.Date, CategoryName = x.CategoryName,
+                    Description = x.Description, Amount = x.Amount, Notes = x.Notes }).ToArray();
+                _exportCts = new CancellationTokenSource();
+                var cts = _exportCts;
+                export.Enabled = false; _cancelExport.Enabled = true; _progress.Value = 0;
+                _exportStatus.Text = T("جارٍ التصدير...", "Exporting...");
+                // Progress<T> captures the WinForms UI synchronization context.
+                var progress = new Progress<int>(value =>
+                {
+                    if (IsDisposed || cts != _exportCts) return;
+                    _progress.Value = value; _exportStatus.Text = value + "%";
+                });
+                try
+                {
+                    _exportTask = CsvExportService.ExportAsync(snapshot, dialog.FileName, progress, cts.Token);
+                    await _exportTask;
+                    if (!IsDisposed) _exportStatus.Text = T("اكتمل التصدير", "Export completed");
+                }
+                catch (OperationCanceledException) { if (!IsDisposed) _exportStatus.Text = T("أُلغي التصدير", "Export cancelled"); }
+                catch (Exception ex)
+                {
+                    ErrorLog.Write("CSV export", ex);
+                    if (!IsDisposed) { _exportStatus.Text = T("تعذر التصدير", "Export failed"); MessageBox.Show(ex.Message); }
+                }
+                finally
+                {
+                    _exportCts = null; cts.Dispose();
+                    if (!IsDisposed) { export.Enabled = true; _cancelExport.Enabled = false; }
+                }
+            };
             _summary = Theme.Lbl("", 10, false, Theme.Muted, Align.End);
-            footer.Controls.Add(_summary); _summary.Dock = DockStyle.Fill;
-            footer.Controls.Add(export); export.Dock = DockStyle.Right;
+            _summary.AutoSize = true;
+            footer.Controls.AddRange(new Control[] { export, _cancelExport, _progress, _exportStatus, _summary });
 
             BuildGrid();
 
@@ -159,6 +206,12 @@ namespace Masareefy.Views
         private void LoadData()
         {
             if (_loading) return;
+            if (_from.Value.Date > _to.Value.Date)
+            {
+                _filtered = new List<Expense>(); _grid.Rows.Clear();
+                _summary.Text = T("تاريخ البداية يجب ألا يتجاوز تاريخ النهاية.", "Start date must not be after end date.");
+                return;
+            }
             _loading = true;
 
             try
@@ -169,7 +222,7 @@ namespace Masareefy.Views
                     _cat.SelectedIndex <= 0 ? string.Empty : (string)_cat.SelectedItem, _search.Text.Trim());
             }
             catch (Exception exception) when (exception is SqlException || exception is InvalidOperationException || exception is ArgumentException)
-            {
+            { ErrorLog.Write("ExpensesView", exception);
                 MessageBox.Show(UiText.T("خطأ في قراءة المصاريف من قاعدة البيانات:\n") + exception.Message, "Masareefy", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 _filtered = new List<Expense>();
             }
@@ -181,7 +234,7 @@ namespace Masareefy.Views
                 _grid.Rows[i].Tag = x;
             }
 
-            _summary.Text = UiText.T("عدد النتائج: ") + _filtered.Count;
+            _summary.Text = UiText.T("عدد النتائج: ") + _filtered.Count + " | " + T("الإجمالي: ", "Total: ") + _filtered.Sum(x => x.Amount).ToString("N2") + " EGP";
             _loading = false;
         }
 
@@ -198,14 +251,14 @@ namespace Masareefy.Views
             LoadData();
         }
 
-        private void AddExpense()
+        private async void AddExpense()
         {
             using (var dlg = new ExpenseDialog())
             {
                 if (dlg.ShowDialog(FindForm()) != DialogResult.OK) return;
                 var r = dlg.Result;
-                try { DatabaseService.AddExpense(r); LoadData(); }
-                catch (Exception exception) when (exception is SqlException || exception is InvalidOperationException || exception is ArgumentException) { MessageBox.Show(UiText.T("تعذر إضافة المصروف:\n") + exception.Message); }
+                try { DatabaseService.AddExpense(r); LoadData(); await AppNetwork.NotifyExpenseAddedAsync(Session.UserName); }
+                catch (Exception exception) when (exception is SqlException || exception is InvalidOperationException || exception is ArgumentException) { ErrorLog.Write("ExpensesView", exception); MessageBox.Show(UiText.T("تعذر إضافة المصروف:\n") + exception.Message); }
             }
         }
 
@@ -217,8 +270,25 @@ namespace Masareefy.Views
                 var r = dlg.Result;
                 r.Id = x.Id;
                 try { DatabaseService.UpdateExpense(r); LoadData(); }
-                catch (Exception exception) when (exception is SqlException || exception is InvalidOperationException || exception is ArgumentException) { MessageBox.Show(UiText.T("تعذر تعديل المصروف:\n") + exception.Message); }
+                catch (Exception exception) when (exception is SqlException || exception is InvalidOperationException || exception is ArgumentException) { ErrorLog.Write("ExpensesView", exception); MessageBox.Show(UiText.T("تعذر تعديل المصروف:\n") + exception.Message); }
             }
+        }
+
+        public async Task CancelExportAsync()
+        {
+            _exportCts?.Cancel();
+            if (_exportTask != null)
+            {
+                try { await _exportTask; }
+                catch (OperationCanceledException) { }
+                catch (Exception ex) { ErrorLog.Write("CSV shutdown", ex); }
+            }
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) _exportCts?.Cancel();
+            base.Dispose(disposing);
         }
 
         private void DeleteExpense(Expense x)
@@ -228,7 +298,7 @@ namespace Masareefy.Views
                 MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign);
             if (answer != DialogResult.Yes) return;
             try { DatabaseService.DeleteExpense(x.Id); LoadData(); }
-            catch (Exception exception) when (exception is SqlException || exception is InvalidOperationException || exception is ArgumentException) { MessageBox.Show(UiText.T("تعذر حذف المصروف:\n") + exception.Message); }
+            catch (Exception exception) when (exception is SqlException || exception is InvalidOperationException || exception is ArgumentException) { ErrorLog.Write("ExpensesView", exception); MessageBox.Show(UiText.T("تعذر حذف المصروف:\n") + exception.Message); }
         }
     }
 }

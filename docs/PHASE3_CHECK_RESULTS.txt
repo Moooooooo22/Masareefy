@@ -1,0 +1,44 @@
+Phase-three verification - 2026-12-06
+Release build: 0 warnings, 0 errors
+Local TCP and WinForms UI verification (AR / EN)
+
+PASS two simultaneous real TCP clients
+PASS UTF8 client -> server -> both clients
+PASS reverse client messaging on persistent connection
+PASS unsolicited server broadcast reaches both clients
+PASS concurrent writers preserve all 100 line frames
+PASS integrated expense notification contains no amount/category/record
+PASS one disconnect does not stop remaining client
+PASS client reconnects
+PASS occupied port reports socket error
+PASS stop cancels accept and reads, disconnects every client
+PASS server absent gives connection-refused error
+PASS server restart and reconnect after failed attempt
+PASS unexpected remote close cleaned up
+PASS oversized incoming frame rejected without stopping listener
+PASS closing a client cancels an in-progress connection safely
+PASS CSV UTF8 BOM supports Excel Arabic
+PASS CSV escaping and invariant decimal format
+PASS Arabic preserved and spreadsheet formulas neutralized
+PASS CSV completion reports 100 percent
+PASS mid-export cancellation preserves existing destination
+PASS cancelled export removes its temporary file
+PASS empty result exports valid header and restart works
+PASS pre-cancelled operation leaves output intact
+PASS file errors propagate to UI error handler
+PASS real WinForms heartbeat and safe UI progress during 500000-row export
+PASS actual server/client buttons connect two windows AR
+PASS actual client send reaches other client history AR
+PASS actual server broadcast button updates client GUI safely AR
+PASS application connection and expense notification reach client GUI AR
+PASS actual Stop button disconnects client windows AR
+PASS actual server/client buttons connect two windows EN
+PASS actual client send reaches other client history EN
+PASS actual server broadcast button updates client GUI safely EN
+PASS application connection and expense notification reach client GUI EN
+PASS actual Stop button disconnects client windows EN
+PASS 35 phase-three checks
+
+Integration regression: ALL 69 CHECKS PASSED
+Previous migration/fresh-install record remains in CHECK_RESULTS.txt.
+No physical two-computer LAN test was performed.
