@@ -1,62 +1,58 @@
-<div dir="rtl">
+# Masareefy
 
-# مصاريفي | Masareefy
+**A complete Windows desktop application for personal expenses and monthly budgets**
 
-**نظام مكتبي متكامل لإدارة المصروفات الشخصية والميزانيات الشهرية**
+Course project for **Modern Development Tools (CS312)** at **Misr University for Science & Technology**, built with **C#, Windows Forms and .NET 8**.
 
-مشروع مقرر **Modern Development Tools — CS312** بجامعة مصر للعلوم والتكنولوجيا، مطوّر باستخدام **C# وWindows Forms و.NET 8**.
+**Project status: complete within the defined academic scope.** The application integrates ADO.NET data access, account isolation, GDI+ reports, background CSV export and a working TCP server with multiple clients in one application.
 
-**حالة المشروع: الإصدار النهائي المتكامل ضمن نطاق المشروع الأكاديمي.** يجمع التطبيق إدارة البيانات باستخدام ADO.NET، وعزل الحسابات، والتقارير والرسوم باستخدام GDI+، وتصدير CSV في الخلفية، والاتصال الفعلي بين خادم TCP وعملاء متعددين في تطبيق واحد.
+[Features](#features) · [Getting started](#getting-started) · [Architecture](#architecture) · [Database](#database) · [Background work and networking](#background-work-and-networking) · [Verification](#verification) · [Documentation](#documentation)
 
-[الوظائف](#features) · [التشغيل](#getting-started) · [المعمارية](#architecture) · [قاعدة البيانات](#database) · [التزامن والشبكة](#concurrency-networking) · [الاختبارات](#verification) · [التوثيق](#documentation)
+![Dashboard with synthetic presentation data](docs/screenshots/dashboard-en-final.jpg)
 
-![لوحة المعلومات باللغة العربية](docs/screenshots/dashboard-ar-small.jpg)
+## Features
 
-<a id="features"></a>
-
-## الوظائف المنفذة
-
-| المجال | الوظائف |
+| Area | Implemented functionality |
 |---|---|
-| الحسابات | إنشاء حساب، وتسجيل الدخول والخروج، وإعادة تعيين كلمة المرور باستخدام رمز الاستعادة |
-| عزل البيانات | دفتر مستقل لكل حساب يشمل المصروفات والتصنيفات والميزانيات والتقارير |
-| المصروفات | إضافة وقراءة وتعديل وحذف، مع التحقق من القيم والتصنيف والوصف |
-| البحث والتصفية | البحث بالكلمات، والتصفية حسب التاريخ والتصنيف، وعرض عدد النتائج وإجمالي قيمتها |
-| التصنيفات والميزانيات | إدارة الأسماء والألوان والميزانيات الشهرية، ومؤشرات التحذير والتجاوز |
-| لوحة المعلومات | إجمالي الشهر الحالي، وأكبر تصنيف، واستخدام الميزانية، والملخصات والرسوم |
-| التقارير وGDI+ | عرض بيانات الفترات المحددة في رسوم حلقية وأعمدة وعناصر رسم مخصصة |
-| تصدير CSV | تصدير النتائج المصفاة في الخلفية مع شريط تقدم وإلغاء، ودعم العربية والاقتباس الصحيح |
-| TCP Server وClients | اتصالات فعلية مستمرة، وعملاء متعددون، وتبادل الرسائل والبث، والفصل وإعادة الاتصال |
-| إشعارات المصروفات | إرسال إشعار عام بعد نجاح إضافة مصروف عند اتصال التطبيق بالخادم |
-| اللغات والواجهة | العربية والإنجليزية، واتجاها RTL وLTR، وعناصر تتمدد أو تلتف بحسب المساحة |
-| الحالة والتشخيص | حالة اتصال قاعدة البيانات، واسم المستخدم والجهاز، وإدارة رمز الاستعادة، وسجل أخطاء محلي |
-| البيانات القديمة | ترحيل البنية مع نسخ احتياطية، والحفاظ على السجلات والعلاقات، ومعالجة الملكية الملتبسة |
+| Accounts | Registration, sign-in, sign-out and password reset using a recovery code |
+| Account isolation | Separate expenses, categories, budgets and reports for every account |
+| Expenses | Create, read, update and delete records with amount, category and description validation |
+| Search and filters | Keyword, date-range and category filters with result count and total |
+| Categories and budgets | Category names, colors and monthly budgets with warning and exceeded indicators |
+| Dashboard | Current-month total, leading category, budget usage, alerts and charts |
+| Reports and GDI+ | Period selection, spending distribution, monthly totals and budget comparisons |
+| CSV export | Filtered results exported in the background with progress and cancellation |
+| TCP communication | Persistent connections, multiple simultaneous clients, messaging and server broadcasts |
+| Expense notifications | A general notification after a successful expense addition when the application is connected |
+| Localization | English and Arabic interfaces with LTR and RTL layouts |
+| Status and diagnostics | Database connection status, account/device details, recovery actions and local error logging |
+| Legacy data | Backup before migration, preservation of records and relationships, and explicit handling of ambiguous ownership |
 
-## التقنيات المستخدمة
+## Technology
 
-| المكوّن | التقنية |
+| Component | Implementation |
 |---|---|
-| التطبيق | C#، .NET 8، Windows Forms |
-| البيانات المالية | SQL Server Express LocalDB و`Microsoft.Data.SqlClient` |
-| حسابات المستخدمين | SQLite و`Microsoft.Data.Sqlite` |
-| الوصول إلى البيانات | ADO.NET، وأوامر بمعاملات، ومعاملات SQL صريحة |
-| الرسوم | GDI+ عبر `System.Drawing` و`OnPaint` |
-| العمل في الخلفية | `Task.Run`، و`async/await`، و`Progress<int>`، و`CancellationToken` |
-| الشبكة | `TcpListener`، و`TcpClient`، و`NetworkStream`، ورسائل UTF-8 |
-| التزامن وتحديث الواجهة | `lock`، و`SemaphoreSlim`، و`InvokeRequired`، و`BeginInvoke` |
-| حماية بيانات المصادقة | PBKDF2-SHA256، وأملاح عشوائية، وWindows DPAPI لنسخة رمز الاستعادة المعروضة |
+| Desktop | C#, .NET 8, Windows Forms |
+| Financial data | SQL Server Express LocalDB and `Microsoft.Data.SqlClient` |
+| Accounts | SQLite and `Microsoft.Data.Sqlite` |
+| Data access | ADO.NET, typed parameters and explicit SQL transactions |
+| Graphics | GDI+ through `System.Drawing` and custom `OnPaint` implementations |
+| Background work | `Task.Run`, `async/await`, `Progress<int>` and `CancellationToken` |
+| Networking | `TcpListener`, `TcpClient`, `NetworkStream` and UTF-8 messages |
+| Synchronization | `lock`, `SemaphoreSlim`, `InvokeRequired` and `BeginInvoke` |
+| Credential protection | Salted PBKDF2-SHA256 hashes and Windows DPAPI for the displayable recovery-code copy |
 
-<a id="getting-started"></a>
+## Getting started
 
-## متطلبات التشغيل
+### Requirements
 
-- نظام Windows 10 أو Windows 11.
-- **للبناء:** .NET 8 SDK، أو Visual Studio مع حزمة **.NET desktop development** ودعم استهداف `net8.0-windows`.
-- **لتشغيل نسخة تعتمد على بيئة التنفيذ:** .NET 8 Windows Desktop Runtime.
-- SQL Server Express LocalDB بالمثيل `MSSQLLocalDB`.
-- اتصال بالإنترنت لاستعادة حزم NuGet عند البناء للمرة الأولى.
+- Windows 10 or Windows 11.
+- **To build:** .NET 8 SDK, or Visual Studio with the **.NET desktop development** workload and support for `net8.0-windows`.
+- **For a framework-dependent application:** .NET 8 Windows Desktop Runtime.
+- SQL Server Express LocalDB with the `MSSQLLocalDB` instance.
+- Internet access to restore NuGet packages on the first build.
 
-## التثبيت والتشغيل
+### Clone, build and run
 
 ```powershell
 git clone https://github.com/Moooooooo22/Masareefy.git
@@ -67,20 +63,18 @@ dotnet build Masareefy.sln -c Release
 dotnet run --project src/Masareefy -c Release
 ```
 
-في Visual Studio، افتح `Masareefy.sln`، وحدد مشروع **Masareefy** كمشروع بدء التشغيل عند الحاجة، ثم اضغط **F5**. تُنشأ قاعدة البيانات والجداول المفقودة تلقائيًا، ولا يلزم تنفيذ سكربتات SQL يدويًا للتشغيل المعتاد.
+Alternatively, open `Masareefy.sln` in Visual Studio, set **Masareefy** as the startup project if needed, and press **F5**. The application initializes missing database structures automatically. Manual SQL setup is optional.
 
-عند أول استخدام:
+### First use
 
-1. اختر لغة الواجهة من شاشة تسجيل الدخول.
-2. أنشئ حسابًا باسم يتراوح بين 3 و32 حرفًا، وكلمة مرور بين 8 و128 حرفًا، واحتفظ برمز الاستعادة.
-3. أضف تصنيفًا وحدد لونه وميزانيته، ثم أضف مصروفًا.
-4. راجع النتائج في لوحة المعلومات والتقارير، واستخدم الفلاتر أو التصدير حسب الحاجة.
+1. Choose the interface language on the sign-in screen.
+2. Register with a username of 3–32 characters and a password of 8–128 characters. Keep the recovery code.
+3. Create a category, choose its color and monthly budget, then add an expense.
+4. Review the dashboard and reports, or filter and export the expense list.
 
-تبدأ الحسابات الجديدة دون بيانات مشتركة. تعرض لوحة المعلومات الشهر الحالي، بينما تتيح التقارير اختيار فترة مختلفة. تبقى أسماء التصنيفات والأوصاف والملاحظات كما أدخلها المستخدم عند تغيير لغة الواجهة.
+New accounts start with an empty private ledger. The dashboard shows the current month, while reports support a selected period. Changing the interface language preserves user-entered category names, descriptions and notes.
 
-<a id="architecture"></a>
-
-## المعمارية وتنظيم الملفات
+## Architecture
 
 ```mermaid
 flowchart TD
@@ -99,12 +93,12 @@ flowchart TD
     Views --> Graphics[GDI+ Controls]
 ```
 
-تُفصل مسؤوليات إدخال البيانات وعرضها عن نماذجها وخدمات الوصول إليها وخدمات التصدير والشبكة. ترث الصفحات من `BaseView`، وتخصص عناصر الرسم `OnPaint`، وتُحرر الموارد عند الإغلاق. تعتمد الواجهات مباشرة على خدمات ثابتة، بما يتناسب مع حجم التطبيق.
+The application separates input dialogs and views from models, data access, export and networking services. Pages inherit from `BaseView`, custom controls override `OnPaint`, and owners release resources during cleanup. Views call static services directly, keeping the design appropriate for the project's size.
 
 ```text
 Masareefy.sln
 src/Masareefy/
-  Program.cs           Application startup and authentication lifecycle
+  Program.cs           Startup and authentication lifecycle
   Forms/               Authentication, main window and data-entry dialogs
   Views/               Dashboard, Expenses, Categories, Reports and Server
   Models/              Expense, Category and chart data
@@ -113,33 +107,31 @@ src/Masareefy/
   Multithreading/      Background CSV export and safe UI dispatch
   Networking/          TCP framing, server, clients and notifications
 database/              Schema, migrations, setup and inspection queries
-docs/                  Architecture references, validation and screenshots
+docs/                  Technical documentation, validation and screenshots
 tests/
   Masareefy.Checks/       Account isolation, migration, CRUD and UI checks
   Masareefy.Phase3Checks/ CSV, networking and responsive GUI checks
 ```
 
-تظهر مجموعات **Database** و**Multithreading** و**Networking** في Solution Explorer لتسهيل الوصول إلى الملفات المرتبطة بكل مجال. تشير المجموعات إلى الملفات الأصلية، وتبقى أحداث الصفحات في مجلد `Views`.
+The **Masareefy** project contains the actual **Multithreading** and **Networking** source folders. Each file appears once in its project folder. The **Database** solution folder exposes the SQL scripts outside the C# project. UI event handlers remain in `Views`.
 
-يرد تفصيل تدفق التنفيذ ومبادئ التغليف والوراثة وتعدد الأشكال والتركيب في [توثيق المعمارية](ARCH_EXPLAIN.md).
+See the [architecture reference](ARCH_EXPLAIN.md) for responsibilities, execution flows and OOP examples.
 
-<a id="database"></a>
+## Database
 
-## قاعدة البيانات وعزل الحسابات
-
-تُخزّن البيانات المالية في قاعدة **MasareefyDb** على SQL Server LocalDB، وتُخزّن بيانات الحسابات في ملف SQLite مستقل. يربط معرّف GUID ثابت هوية الحساب في المخزنين.
+Financial records use **MasareefyDb** on SQL Server LocalDB. Accounts use a separate SQLite file. A persistent account GUID links the identities in both stores.
 
 ```text
 Server=(localdb)\MSSQLLocalDB;Database=MasareefyDb;Integrated Security=True;TrustServerCertificate=True;Connect Timeout=3;
 ```
 
-| الجدول | الغرض والقيود الأساسية |
+| Table | Purpose and constraints |
 |---|---|
-| `FinancialUsers` | معرّف الحساب واسمه داخل SQL Server، دون كلمات المرور |
-| `Categories` | المالك والاسم واللون والميزانية؛ اسم فريد داخل الحساب وميزانية غير سالبة |
-| `Expenses` | المالك والتاريخ والوصف والتصنيف والقيمة والملاحظات؛ قيمة موجبة وعلاقة مقيدة بالمالك |
-| `MonthlySummaries` | إجمالي كل شهر لكل حساب؛ مفتاح مركب من الحساب والسنة والشهر |
-| `Users` في SQLite | هوية الحساب وبيانات التحقق من كلمة المرور والاستعادة |
+| `FinancialUsers` | Account GUID and username in SQL Server, without passwords |
+| `Categories` | Owner, name, color and budget; unique name per owner and nonnegative budget |
+| `Expenses` | Owner, date, description, category, amount and notes; positive amount and an owner-scoped relationship |
+| `MonthlySummaries` | Monthly totals with a composite key of account, year and month |
+| SQLite `Users` | Account identity and password/recovery verification data |
 
 ```mermaid
 erDiagram
@@ -149,39 +141,39 @@ erDiagram
     Categories ||--o{ Expenses : contains
 ```
 
-تستمد خدمة البيانات الملكية من `Session.UserId`. تجمع أوامر التعديل والحذف بين معرّف السجل ومالكه، ويمنع المفتاح الأجنبي المركب `(CategoryId, UserId)` إسناد مصروف إلى تصنيف حساب آخر. يسمح القيد `(UserId, Name)` بتكرار اسم التصنيف بين الحسابات فقط.
+Data access derives ownership from `Session.UserId`. Updates and deletes require both the record ID and its owner. The composite foreign key `(CategoryId, UserId)` prevents an expense from referencing another account's category. The `(UserId, Name)` constraint permits the same category name in different accounts.
 
-المصروفات هي المصدر الأصلي للبيانات المالية، وتُحدّث ملخصات الحساب داخل معاملة عمليات المصروفات نفسها. تُخزّن القيم المالية بالنوع `DECIMAL(18,2)`، مع تحديد دقة معاملات الأوامر صراحةً.
+Expenses remain the source of financial truth. Expense mutations rebuild that account's summaries within the same transaction. Monetary columns use `DECIMAL(18,2)` with explicitly configured command parameter precision and scale.
 
-### ADO.NET وعمليات CRUD
+### ADO.NET and CRUD
 
-| الواجهة البرمجية | الاستخدام الفعلي |
+| API | Actual use |
 |---|---|
-| `SqlConnection` و`SqlCommand` | فتح اتصال SQL Server وإعداد الأوامر |
-| `ExecuteNonQuery` | إنشاء البنية والإضافة والتعديل والحذف |
-| `ExecuteScalar` | استرجاع إجمالي أو قيمة مفردة |
-| `SqlDataReader` | قراءة التصنيفات والبيانات الإحصائية |
-| `SqlDataAdapter` و`DataTable` | تحميل قائمة المصروفات إلى الذاكرة |
-| `SqlTransaction` | الحفاظ على اتساق المصروفات والملخصات |
-| `SqliteConnection` و`SqliteCommand` | قراءة بيانات الحسابات وتحديثها |
+| `SqlConnection`, `SqlCommand` | SQL Server connections and commands |
+| `ExecuteNonQuery` | Schema creation, inserts, updates and deletes |
+| `ExecuteScalar` | A single total or value |
+| `SqlDataReader` | Categories and statistical rows |
+| `SqlDataAdapter`, `DataTable` | Loading expenses into memory |
+| `SqlTransaction` | Consistent expense and summary updates |
+| `SqliteConnection`, `SqliteCommand` | Local account operations |
 
-تُمرر القيم باستخدام معاملات محددة النوع، وتُدار الاتصالات والأوامر والقارئات باستخدام `using`. تُنفذ عمليات CRUD المالية في `Helpers/DatabaseService.cs`، وتُدار المصادقة في `Helpers/UserAccountStore.cs`.
+Commands pass input through typed parameters. `using` statements release connections, commands and readers. Financial CRUD lives in `Helpers/DatabaseService.cs`, while `Helpers/UserAccountStore.cs` manages authentication.
 
-### ملفات SQL والترحيل
+### SQL files and migration
 
-| الملف داخل `database/` | المسؤولية |
+| File in `database/` | Responsibility |
 |---|---|
-| `Schema.sql` | تعريف الجداول الحالية للتثبيت الجديد |
-| `AccountIsolation.sql` | ترقية البنية القديمة وإضافة قيود ملكية الحسابات |
-| `AssignLegacyOwner.sql` | تعيين مالك موثق للسجلات القديمة غير المسندة |
-| `MasareefyDb.sql` | إعداد يدوي باستخدام SQLCMD |
-| `Users.SQLite.sql` | تعريف بنية حسابات SQLite |
-| `StudyQueries.sql` | استعلامات القراءة والتحقق من الاتساق |
-| `LiveDemo.sql` | مثال تعديل في قاعدة اختبار داخل معاملة تنتهي بـ`ROLLBACK` |
+| `Schema.sql` | Current tables for new installations |
+| `AccountIsolation.sql` | Legacy schema migration and account ownership constraints |
+| `AssignLegacyOwner.sql` | Reviewed assignment of unowned legacy records |
+| `MasareefyDb.sql` | Optional manual setup using SQLCMD |
+| `Users.SQLite.sql` | SQLite account schema reference |
+| `StudyQueries.sql` | Read and consistency queries |
+| `LiveDemo.sql` | An isolated test-database change inside a transaction ending with `ROLLBACK` |
 
-قبل ترحيل البيانات القديمة، ينشئ التطبيق نسخًا احتياطية من SQL Server وSQLite. تُحفظ المعرفات والقيم والتواريخ والعلاقات، وتبقى نسخة الملخصات السابقة في `LegacyMonthlySummaries`. إذا كانت الملكية القديمة ملتبسة، تُحفظ السجلات دون إظهارها لحساب جديد حتى تعيين المالك بعد التحقق منه.
+Before legacy migration, the application backs up SQL Server and SQLite. It preserves record IDs, values, dates and relationships, and retains the previous summary snapshot in `LegacyMonthlySummaries`. Ambiguous legacy ownership stays preserved and hidden from new accounts until reviewed and assigned explicitly.
 
-للإعداد اليدوي الاختياري، نفّذ من جذر المستودع:
+Optional manual setup, from the repository root:
 
 ```powershell
 Push-Location database
@@ -189,63 +181,59 @@ sqlcmd -S '(localdb)\MSSQLLocalDB' -E -b -i MasareefyDb.sql
 Pop-Location
 ```
 
-يتطلب السكربت `sqlcmd` أو SQLCMD Mode لاستدعاء الملفات باستخدام `:r`. ملفا `Schema.sql` و`AccountIsolation.sql` مضمّنان في التطبيق دون فواصل `GO`. تعديل `CREATE TABLE` وحده لا يرقّي جدولًا موجودًا؛ تفاصيل الإعداد والترحيل متاحة في [توثيق قاعدة البيانات](docs/DATABASE.md).
+This script needs `sqlcmd` or SQLCMD Mode for `:r` includes. The application embeds `Schema.sql` and `AccountIsolation.sql` without `GO` separators. Changing a `CREATE TABLE` statement alone does not migrate an existing table. See the [database reference](docs/DATABASE.md) for setup and migration details.
 
-<a id="concurrency-networking"></a>
+## Background work and networking
 
-## العمل في الخلفية والاتصال الشبكي
+### CSV export
 
-### تصدير CSV
+The expense view copies the filtered values into an independent snapshot on the UI thread, then calls `CsvExportService.ExportAsync`. The worker uses `Task.Run`, reports progress through `Progress<int>` and checks a `CancellationToken`, without accessing controls or sharing a SQL connection.
 
-تنسخ صفحة المصروفات النتائج المصفاة على مسار الواجهة، ثم تستدعي `CsvExportService.ExportAsync`. يستخدم العامل `Task.Run` للكتابة و`Progress<int>` للإبلاغ عن التقدم و`CancellationToken` للإلغاء، دون الوصول المباشر إلى عناصر الواجهة أو مشاركة اتصال SQL.
+The CSV uses UTF-8 with a BOM, correct quoting for commas, quotes and line breaks, culture-independent numbers, and formula-prefix protection for text. The service publishes a completed temporary file only after success. Cancellation or failure removes the temporary file and preserves an existing destination. Small exports may finish before progress becomes noticeable.
 
-يُكتب الملف بترميز UTF-8 مع BOM، مع اقتباس صحيح للفواصل والأسطر وعلامات الاقتباس، وتنسيق ثابت للأرقام، وتحييد بدايات صيغ الجداول في النصوص. تُنشر النسخة المكتملة من ملف مؤقت؛ عند الإلغاء أو الفشل يُحذف المؤقت وتبقى الوجهة السابقة محفوظة. قد تنتهي النتائج الصغيرة قبل ظهور تقدم ملحوظ.
+### TCP server and multiple clients
 
-### خادم TCP وعملاء متعددون
+The server awaits `AcceptTcpClientAsync` and starts an independent handler for each connection. Receive loops remain active throughout the session. Incoming messages broadcast to connected clients, and the server can also send an unsolicited broadcast.
 
-يقبل الخادم الاتصالات باستخدام `AcceptTcpClientAsync`، ويشغّل معالجًا مستقلًا لكل عميل. تستمر حلقات الاستقبال طوال الاتصال، وتُرسل رسائل العميل إلى العملاء المتصلين، مع إمكانية بث رسالة مباشرة من الخادم.
+- One UTF-8 line per message, limited to **4096 characters**.
+- A `lock` protects the client collection. Network I/O uses a snapshot outside the lock.
+- `SemaphoreSlim` serializes writes on each connection.
+- `UiDispatch.Post` and `BeginInvoke` marshal background events to the UI thread.
+- Stop and shutdown cancel operations, close sockets and await the running tasks.
 
-- رسالة UTF-8 واحدة لكل سطر، بحد أقصى **4096 محرفًا**.
-- حماية مجموعة العملاء بـ`lock`، وأخذ نسخة منها قبل عمليات الشبكة.
-- تسلسل الكتابة على الاتصال الواحد باستخدام `SemaphoreSlim`.
-- تحديث الواجهة بأمان عبر `UiDispatch.Post` و`BeginInvoke`.
-- إلغاء العمليات وإغلاق المقابس وانتظار المهام عند الإيقاف أو الخروج.
+When connected, the application's client sends `EXPENSE_ADDED` after a successful expense addition. The notification contains the username and a general event description, without the amount, category or record ID. Financial ledgers remain private. A notification failure does not undo a saved expense.
 
-عند اتصال التطبيق، يُرسل إشعار `EXPENSE_ADDED` بعد نجاح حفظ مصروف. يتضمن الإشعار اسم المستخدم ووصفًا عامًا للعملية، دون القيمة أو التصنيف أو معرّف السجل. تظل دفاتر الحسابات مستقلة، وفشل الإشعار لا يتراجع عن مصروف حُفظ بنجاح.
+### Run a two-client demonstration
 
-### تجربة عميلين من التطبيق
+1. Open **Server** and start the listener on port `5050`.
+2. Choose **Open client window** twice. Connect both windows to `127.0.0.1` and the same port.
+3. Send from each client and inspect the server log and both client histories.
+4. Try **Server broadcast**, then disconnect one client while the other continues.
+5. Select **Connect application**, add an expense in the expense page, and observe its notification.
+6. Stop and restart the server, then reconnect the clients.
 
-1. افتح صفحة **السيرفر** وشغّل الخادم على المنفذ `5050`.
-2. اضغط **فتح نافذة عميل** مرتين، ثم اتصل من النافذتين بالعنوان `127.0.0.1` والمنفذ نفسه.
-3. أرسل رسالة من كل عميل، وتحقق من سجل الخادم وسجلي العميلين.
-4. جرّب **بث من السيرفر**، ثم فصل أحد العميلين مع استمرار الآخر.
-5. اختر **اتصال التطبيق**، ثم أضف مصروفًا من صفحته وتحقق من وصول إشعاره.
-6. أوقف الخادم وأعد تشغيله، ثم أعد اتصال العملاء.
+For a second computer on a trusted private LAN, enable LAN before starting the server and use the server computer's IPv4 address instead of `127.0.0.1`. Network and firewall settings must allow the connection. Each computer retains its own databases.
 
-للاتصال من جهاز آخر على شبكة خاصة موثوقة، فعّل خيار LAN قبل تشغيل الخادم، واستخدم عنوان IPv4 لجهاز الخادم بدل `127.0.0.1`. يلزم توافق إعدادات الشبكة وجدار الحماية. تبقى قواعد بيانات الأجهزة مستقلة.
+See the [background work and networking reference](docs/PHASE3.md) for the file map, protocol and synchronization details.
 
-تتوفر خريطة ملفات التنفيذ وتفاصيل تدفق الرسائل والتزامن في [توثيق العمل في الخلفية والشبكة](docs/PHASE3.md).
+## Verification
 
-<a id="verification"></a>
-
-## التحقق والاختبارات
-
-| مجموعة التحقق | النتيجة المسجلة |
+| Verification group | Recorded result |
 |---|---|
-| عزل الحسابات والترحيل والتثبيت الجديد | **96 حالة ناجحة** على قواعد منفصلة عن بيانات الاستخدام |
-| إعادة التحقق بعد دمج التزامن والشبكة | **69 حالة أساسية أُعيدت ونجحت** للحسابين وCRUD والترحيل والواجهات |
-| CSV والشبكة والواجهة غير المتزامنة | **35 حالة ناجحة**، تشمل أزرار العملاء والخادم بالعربية والإنجليزية |
-| البناء والنشر | نجاح بناء Debug وRelease والنشر، دون أخطاء أو تحذيرات في التحقق المسجل |
+| Account isolation, migrations and fresh setup | **96 passing checks** on isolated databases |
+| Regression after integration | **69 core checks rerun and passed** for two accounts, CRUD, migration and UI |
+| CSV, networking and asynchronous GUI | **35 passing checks**, including actual client/server buttons in English and Arabic |
+| Build and publish | Debug, Release and publish completed without warnings or errors in the recorded verification |
 
-حالات إعادة التحقق الـ69 جزء من المجموعة السابقة، وليست عددًا إضافيًا من الاختبارات المستقلة. تتضمن اختبارات الشبكة اتصالات TCP محلية فعلية، وعميلين متزامنين، و100 رسالة بكتابات متزامنة، والبث، والانقطاع، وإعادة الاتصال، وأخطاء المنفذ والخادم. تشمل اختبارات CSV الإلغاء أثناء الكتابة وحماية الملف السابق، واستمرار أحداث نافذة Windows Forms أثناء تصدير **500000 سجل اصطناعي**.
+The 69 regression checks repeat part of the earlier suite. They are not an additional set of independent cases. Networking checks use real local TCP connections, two simultaneous clients, 100 concurrent messages, broadcasts, disconnects, reconnection and port/server error cases. CSV checks cover cancellation, preservation of the previous file, and a responsive Windows Forms window while exporting **500000 synthetic records**.
 
-تشغيل اختبارات التزامن والشبكة من جذر المستودع:
+Run phase-three checks from the repository root:
 
 ```powershell
 dotnet run --project tests/Masareefy.Phase3Checks -c Release
 ```
 
-تشغيل اختبارات الحسابات باستخدام قاعدة SQL Server ومسار SQLite جديدين لكل تنفيذ:
+Run account checks with a new SQL database and SQLite path for each execution:
 
 ```powershell
 $runId = Get-Date -Format 'yyyyMMddHHmmssfff'
@@ -262,62 +250,66 @@ finally {
 }
 ```
 
-تقبل اختبارات البيانات اسم قاعدة يبدأ بـ`MasareefyCheck` فقط. لاختبار الحالات الأخرى، أضف `-- --ambiguous` أو `-- --no-owner` أو `-- --fresh` بعد إعداد مسارات جديدة. تظهر نوافذ أثناء فحوص الواجهة، وتبقى قواعد الاختبار متاحة للفحص.
+Account checks accept only database names beginning with `MasareefyCheck`. For the other scenarios, append `-- --ambiguous`, `-- --no-owner` or `-- --fresh` after configuring fresh paths. UI checks open windows, and test databases remain available for inspection.
 
-السجلات: [التحقق من البيانات](docs/CHECK_RESULTS.txt) · [التحقق من CSV والشبكة](docs/PHASE3_CHECK_RESULTS.txt) · [النطاق والنتائج](docs/VALIDATION.md).
+Records: [data checks](docs/CHECK_RESULTS.txt), [CSV and network checks](docs/PHASE3_CHECK_RESULTS.txt), and [validation scope](docs/VALIDATION.md).
 
-## التخزين المحلي وحماية الحسابات
+## Local storage and credential protection
 
-| المسار | المحتوى |
+| Location | Content |
 |---|---|
-| `%LOCALAPPDATA%\Masareefy\users.db` | حسابات SQLite |
-| `%LOCALAPPDATA%\Masareefy\language.txt` | لغة الواجهة المختارة |
-| `%LOCALAPPDATA%\Masareefy\Backups` | النسخ المحلية السابقة للترحيل |
-| `%LOCALAPPDATA%\Masareefy\Logs\errors.log` | سجل أخطاء التشغيل المعالجة |
+| `%LOCALAPPDATA%\Masareefy\users.db` | SQLite accounts |
+| `%LOCALAPPDATA%\Masareefy\language.txt` | Interface language preference |
+| `%LOCALAPPDATA%\Masareefy\Backups` | Local migration backups |
+| `%LOCALAPPDATA%\Masareefy\Logs\errors.log` | Handled runtime errors |
 
-تُشتق قيم التحقق من كلمات المرور باستخدام **PBKDF2-SHA256** مع أملاح عشوائية و**600000 تكرار**. يُحفظ رمز الاستعادة كقيمة تحقق مشتقة، وتُحمى نسخته القابلة للعرض باستخدام Windows DPAPI المرتبط بحساب Windows الحالي. لا يتضمن المستودع بيانات الحسابات أو المصروفات الفعلية.
+Password verification uses **PBKDF2-SHA256**, random salts and **600000 iterations**. Recovery codes have derived verification hashes. Windows DPAPI protects the displayable recovery-code copy for the current Windows account. The repository excludes actual account databases and personal expense records.
 
-## صور الواجهة
+## Application screenshots
 
-**إدارة المصروفات**
+All screenshots below use synthetic demonstration data.
 
-![إدارة المصروفات باللغة العربية](docs/screenshots/expenses-ar-small.jpg)
+**Expense management**
 
-**لوحة المعلومات باللغة الإنجليزية**
+![Expense management in English](docs/screenshots/expenses-en-final.jpg)
 
-![لوحة المعلومات باللغة الإنجليزية](docs/screenshots/dashboard-en-small.jpg)
+**Reports and custom GDI+ graphics**
 
-## النشر
+![Reports and GDI+ graphics in English](docs/screenshots/reports-en-final.jpg)
 
-نسخة تعتمد على بيئة .NET المثبتة:
+**Connected TCP clients and notifications**
+
+![TCP server and notification history in English](docs/screenshots/server-en-final.jpg)
+
+## Publish
+
+Framework-dependent output:
 
 ```powershell
 dotnet publish src/Masareefy -c Release -o publish
 ```
 
-نسخة تتضمن بيئة تنفيذ .NET لنظام Windows x64:
+Self-contained Windows x64 output:
 
 ```powershell
 dotnet publish src/Masareefy -c Release -r win-x64 --self-contained true -o publish-win-x64
 ```
 
-يلزم SQL Server LocalDB في الحالتين. احتفظ بجميع ملفات مجلد النشر معًا.
+Both options require SQL Server LocalDB. Keep all publish-folder files together.
 
-## نطاق التشغيل
+## Operating scope
 
-الإصدار مكتمل لوظائفه الأكاديمية المحددة. الاتصال الشبكي مخصص للجهاز نفسه أو شبكة محلية موثوقة، دون TLS أو مصادقة للرسائل أو مزامنة مالية أو إعادة إرسال للإشعارات الفائتة. نُفذ التحقق الشبكي محليًا؛ لا يتضمن السجل تجربة على جهازين ماديين.
+This release completes the defined academic functionality. TCP communication targets the same computer or a trusted private LAN. It does not provide TLS, authenticated sender identities, financial replication or notification replay. Recorded network verification is local, without a physical two-computer LAN test.
 
-تُنفذ عمليات قاعدة البيانات واشتقاق كلمات المرور تزامنيًا، بينما يعمل تصدير CSV وانتظار الشبكة بصورة غير حاجزة للواجهة. عزل الحسابات لا يمنع مسؤول Windows المحلي من الوصول المباشر إلى LocalDB. لا يتضمن التطبيق أدوارًا إدارية أو واجهة لاستعادة النسخ الاحتياطية، وتحتاج أحمال الاستخدام الإنتاجي إلى تقييم مستقل.
+Database operations and password derivation remain synchronous. CSV processing and asynchronous network waits leave the GUI responsive. Application account isolation does not restrict a local Windows administrator's direct access to LocalDB. Administrative roles and an end-user backup restore screen are outside the current scope. Production loads require separate evaluation.
 
-<a id="documentation"></a>
+## Documentation
 
-## التوثيق المرجعي
-
-| الوثيقة | المحتوى |
+| Reference | Content |
 |---|---|
-| [المعمارية](ARCH_EXPLAIN.md) | توزيع المسؤوليات وتدفق البيانات ومبادئ OOP |
-| [قاعدة البيانات](docs/DATABASE.md) | التخزين والعلاقات وADO.NET والمعاملات والترحيل |
-| [العمل في الخلفية والشبكة](docs/PHASE3.md) | ملفات التنفيذ والتقدم والإلغاء وTCP والتزامن والتجربة |
-| [التحقق](docs/VALIDATION.md) | سيناريوهات الاختبارات ونتائجها ونطاقها |
+| [Architecture](ARCH_EXPLAIN.md) | Responsibilities, execution flows and OOP |
+| [Database](docs/DATABASE.md) | Storage, relationships, ADO.NET, transactions and migration |
+| [Background work and networking](docs/PHASE3.md) | Implementation files, progress, cancellation, TCP and demonstrations |
+| [Validation](docs/VALIDATION.md) | Test scenarios, recorded results and coverage |
 
-</div>
+The README is in English. Linked technical references retain their existing language.
