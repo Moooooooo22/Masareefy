@@ -15,7 +15,7 @@ namespace Masareefy.Multithreading
         public static Task ExportAsync(IReadOnlyList<Expense> rows, string path,
             IProgress<int> progress, CancellationToken token)
         {
-            return Task.Run(() =>
+            return Task.Run(async () =>
             {
                 string temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
                 try
@@ -32,7 +32,13 @@ namespace Masareefy.Multithreading
                             writer.WriteLine(string.Join(",", row.Id, row.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                                 Cell(row.CategoryName), Cell(row.Description), row.Amount.ToString("0.00", CultureInfo.InvariantCulture), Cell(row.Notes)));
                             int percent = (int)((long)(i + 1) * 100 / rows.Count);
-                            if (percent != last) { progress?.Report(percent); last = percent; }
+                            if (percent != last)
+                            {
+                                // Brief demo pacing: about 3 seconds total, with immediate cancellation during the delay.
+                                await Task.Delay(30, token);
+                                progress?.Report(percent);
+                                last = percent;
+                            }
                         }
                     }
                     token.ThrowIfCancellationRequested();

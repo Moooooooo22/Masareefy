@@ -18,13 +18,10 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Database", "Database", "{95
 		database\LiveDemo.sql = database\LiveDemo.sql
 	EndProjectSection
 EndProject
-Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Documentation", "Documentation", "{CC6E7757-59DE-4670-9E90-A6740923FC1C}"
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Documentation and Presentation", "Documentation and Presentation", "{CC6E7757-59DE-4670-9E90-A6740923FC1C}"
 	ProjectSection(SolutionItems) = preProject
-		README.md = README.md
-		ARCH_EXPLAIN.md = ARCH_EXPLAIN.md
-		docs\DATABASE.md = docs\DATABASE.md
-		docs\VALIDATION.md = docs\VALIDATION.md
-		docs\PHASE3.md = docs\PHASE3.md
+		Documentation and Presentation\Masareefy-Documentation.pdf = Documentation and Presentation\Masareefy-Documentation.pdf
+		Documentation and Presentation\Masareefy-Presentation.pptx = Documentation and Presentation\Masareefy-Presentation.pptx
 	EndProjectSection
 EndProject
 Global

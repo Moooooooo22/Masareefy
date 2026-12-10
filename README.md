@@ -6,6 +6,8 @@ Course project for **Modern Development Tools (CS312)** at **Misr University for
 
 **Project status: complete within the defined academic scope.** The application integrates ADO.NET data access, account isolation, GDI+ reports, background CSV export and a working TCP server with multiple clients in one application.
 
+**Submission materials:** [Illustrated documentation (PDF)](Documentation%20and%20Presentation/Masareefy-Documentation.pdf) · [Presentation (PowerPoint)](Documentation%20and%20Presentation/Masareefy-Presentation.pptx)
+
 [Features](#features) · [Getting started](#getting-started) · [Architecture](#architecture) · [Database](#database) · [Background work and networking](#background-work-and-networking) · [Verification](#verification) · [Documentation](#documentation)
 
 ![Dashboard with synthetic presentation data](docs/screenshots/dashboard-en-final.jpg)
@@ -108,12 +110,15 @@ src/Masareefy/
   Networking/          TCP framing, server, clients and notifications
 database/              Schema, migrations, setup and inspection queries
 docs/                  Technical documentation, validation and screenshots
+Documentation and Presentation/
+  Masareefy-Documentation.pdf  Illustrated application reference
+  Masareefy-Presentation.pptx  10-slide presentation with transitions
 tests/
   Masareefy.Checks/       Account isolation, migration, CRUD and UI checks
   Masareefy.Phase3Checks/ CSV, networking and responsive GUI checks
 ```
 
-The **Masareefy** project contains the actual **Multithreading** and **Networking** source folders. Each file appears once in its project folder. The **Database** solution folder exposes the SQL scripts outside the C# project. UI event handlers remain in `Views`.
+The **Masareefy** project contains the actual **Multithreading** and **Networking** source folders. Each file appears once in its project folder. The **Database** solution folder exposes the SQL scripts outside the C# project. **Documentation and Presentation** contains only the final PDF and PowerPoint, both available in the matching Visual Studio solution group. UI event handlers remain in `Views`.
 
 See the [architecture reference](ARCH_EXPLAIN.md) for responsibilities, execution flows and OOP examples.
 
@@ -189,7 +194,7 @@ This script needs `sqlcmd` or SQLCMD Mode for `:r` includes. The application emb
 
 The expense view copies the filtered values into an independent snapshot on the UI thread, then calls `CsvExportService.ExportAsync`. The worker uses `Task.Run`, reports progress through `Progress<int>` and checks a `CancellationToken`, without accessing controls or sharing a SQL connection.
 
-The CSV uses UTF-8 with a BOM, correct quoting for commas, quotes and line breaks, culture-independent numbers, and formula-prefix protection for text. The service publishes a completed temporary file only after success. Cancellation or failure removes the temporary file and preserves an existing destination. Small exports may finish before progress becomes noticeable.
+The CSV uses UTF-8 with a BOM, correct quoting for commas, quotes and line breaks, culture-independent numbers, and formula-prefix protection for text. The service publishes a completed temporary file only after success. Cancellation or failure removes the temporary file and preserves an existing destination. A cancellable 30 ms delay per distinct progress percentage adds approximately three seconds to a 100-row export for demonstrating cancellation; the pacing does not grow with every row in a larger export.
 
 ### TCP server and multiple clients
 
@@ -307,6 +312,8 @@ Database operations and password derivation remain synchronous. CSV processing a
 
 | Reference | Content |
 |---|---|
+| [Project documentation (PDF)](Documentation%20and%20Presentation/Masareefy-Documentation.pdf) | Illustrated features, architecture, database, GDI+, CSV, TCP, setup and demonstration |
+| [Presentation (PowerPoint)](Documentation%20and%20Presentation/Masareefy-Presentation.pptx) | 10 slides with application screenshots and native slide transitions |
 | [Architecture](ARCH_EXPLAIN.md) | Responsibilities, execution flows and OOP |
 | [Database](docs/DATABASE.md) | Storage, relationships, ADO.NET, transactions and migration |
 | [Background work and networking](docs/PHASE3.md) | Implementation files, progress, cancellation, TCP and demonstrations |
